@@ -121,11 +121,16 @@ export async function runCli(
   }
 
   const loaded = loadConfig(options.env, options.cwd);
+  const envSource = options.env ?? process.env;
+  const hasExplicitPacing =
+    envSource["PACING_INTERVAL_MS"] !== undefined && envSource["PACING_INTERVAL_MS"] !== "";
 
   const config: AppConfig = {
     ...loaded,
     ...(flags.fastTest ? { pacingIntervalMs: 0, maxAutoFixes: Math.min(loaded.maxAutoFixes, 2) } : {}),
-    ...(flags.overnight ? { pacingIntervalMs: Math.max(loaded.pacingIntervalMs, 480_000) } : {}),
+    ...(flags.overnight && !hasExplicitPacing
+      ? { pacingIntervalMs: Math.max(loaded.pacingIntervalMs, 480_000) }
+      : {}),
   };
 
   const checkpointStore = new CheckpointStore(config.stateDir);

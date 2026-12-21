@@ -176,4 +176,32 @@ describe("v2 Polyglot & Smart Orchestration", () => {
     assert.equal(sarif.runs[0].results[0]?.["ruleId"], "CWE-89");
     assert.equal(sarif.runs[0].results[0]?.["level"], "error");
   });
+
+  it("never skips API route or config files even when grep signals are quiet, while still skipping __init__.py", () => {
+    withTempDir((dir) => {
+      mkdirSync(join(dir, "backend", "app", "api"), { recursive: true });
+      writeFileSync(join(dir, "backend", "app", "api", "stream.py"), "def stream():\n    yield b'frame'\n", "utf-8");
+      writeFileSync(join(dir, "backend", "app", "api", "__init__.py"), "", "utf-8");
+      writeFileSync(join(dir, "backend", "app", "config.py"), "APP_ENV = 'prod'\n", "utf-8");
+
+      const scan = scanRepo(dir);
+      const preScan = runStaticPreScan(dir, scan.modules);
+
+      const streamMod = scan.modules.find((m) => m.relativePath === "backend/app/api/stream.py")!;
+      const initMod = scan.modules.find((m) => m.relativePath === "backend/app/api/__init__.py")!;
+      const cfgMod = scan.modules.find((m) => m.relativePath === "backend/app/config.py")!;
+
+      const streamRoute = routeAgentsForModule(streamMod, preScan.signalsByFile.get(streamMod.relativePath), []);
+      assert.equal(streamRoute.skipped, false);
+      assert.ok(streamRoute.agents.includes("auth-auditor"));
+      assert.ok(streamRoute.agents.includes("input-auditor"));
+
+      const cfgRoute = routeAgentsForModule(cfgMod, preScan.signalsByFile.get(cfgMod.relativePath), []);
+      assert.equal(cfgRoute.skipped, false);
+      assert.ok(cfgRoute.agents.includes("config-auditor"));
+
+      const initRoute = routeAgentsForModule(initMod, preScan.signalsByFile.get(initMod.relativePath), []);
+      assert.equal(initRoute.skipped, true);
+    });
+  });
 });

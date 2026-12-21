@@ -17,10 +17,17 @@ export interface AgentRoutingDecision {
   readonly reason: string;
 }
 
+const HIGH_RISK_API_PATH_RE =
+  /(?:^|\/)(?:api|routes?|routers?|controllers?|handlers?|endpoints?|views?|middleware|webhooks?)\//i;
+const HIGH_RISK_CONFIG_PATH_RE =
+  /(?:^|\/)(?:config|settings|security|secrets?|constants)(?:\.[^/]+)?$/i;
+const TRIVIAL_INIT_FILE_RE = /(?:^|\/)__init__\.py$/i;
+
 /**
  * Smart Orchestrator Router: inspects a module's language, routes, grep signals,
  * and SonarQube issues to dispatch ONLY the specialized agents that matter —
  * saving 40-65% of LLM tokens on boilerplate/unrelated files.
+ * High-risk API/route and config/settings modules are never skipped.
  */
 export function routeAgentsForModule(
   module: ScannedModule,
@@ -36,7 +43,11 @@ export function routeAgentsForModule(
     };
   }
 
-  if (signals?.isBoilerplateOnly && moduleSonarIssues.length === 0) {
+  const isTrivialInit = TRIVIAL_INIT_FILE_RE.test(module.relativePath) && module.lineCount <= 5;
+  const isHighRiskApi = !isTrivialInit && HIGH_RISK_API_PATH_RE.test(module.relativePath);
+  const isHighRiskConfig = !isTrivialInit && HIGH_RISK_CONFIG_PATH_RE.test(module.relativePath);
+
+  if (signals?.isBoilerplateOnly && moduleSonarIssues.length === 0 && !isHighRiskApi && !isHighRiskConfig) {
     return {
       file: module.relativePath,
       agents: [],
@@ -45,19 +56,19 @@ export function routeAgentsForModule(
     };
   }
 
-  const selected: AuditorAgentId[] = [];
-  if (module.routes.length > 0 || signals?.hasAuthSignals) {
-    selected.push("auth-auditor");
+  const selected = new Set<AuditorAgentId>();
+  if (module.routes.length > 0 || signals?.hasAuthSignals || isHighRiskApi) {
+    selected.add("auth-auditor");
   }
-  if (signals?.hasInputSinkSignals || moduleSonarIssues.length > 0) {
-    selected.push("input-auditor");
+  if (signals?.hasInputSinkSignals || moduleSonarIssues.length > 0 || isHighRiskApi) {
+    selected.add("input-auditor");
   }
-  if (signals?.hasConfigPostureSignals) {
-    selected.push("config-auditor");
+  if (signals?.hasConfigPostureSignals || isHighRiskConfig) {
+    selected.add("config-auditor");
   }
 
   // Fallback if signals weren't precomputed: run full 3-agent crew
-  if (selected.length === 0) {
+  if (selected.size === 0) {
     return {
       file: module.relativePath,
       agents: ["auth-auditor", "input-auditor", "config-auditor"],
@@ -66,11 +77,12 @@ export function routeAgentsForModule(
     };
   }
 
+  const agents = [...selected];
   return {
     file: module.relativePath,
-    agents: selected,
+    agents,
     skipped: false,
-    reason: `Routed to [${selected.join(", ")}] based on architecture & grep signals`,
+    reason: `Routed to [${agents.join(", ")}] based on architecture & grep signals`,
   };
 }
 
