@@ -1,7 +1,6 @@
 # Dependencies & Build
 node_modules/
 dist/
-dist-test/
 *.tsbuildinfo
 
 # Secrets & Environment

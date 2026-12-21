@@ -2,116 +2,98 @@
 
 **Before someone else hacks you, hack yourself — every night and on every PR.**
 
-NightBreach is an autonomous, crash-safe **Red-Team code-auditing and defensive-remediation platform** built with **Tirion**, orchestrated on **Future AGI Omega** (`@future-agi/omega-core`), and gated by **SonarQube Cloud** and native test suites across **Python, TypeScript/JavaScript, Go, Java, and Rust**.
+![Node.js >=22.18](https://img.shields.io/badge/node-%3E%3D22.18-brightgreen)
+![TypeScript](https://img.shields.io/badge/TypeScript-ESM-3178C6)
+![Omega](https://img.shields.io/badge/Orchestrator-Future%20AGI%20Omega-7C3AED)
+![Tirion](https://img.shields.io/badge/Remediation-Tirion%20CLI-0EA5E9)
+![License: MIT](https://img.shields.io/badge/License-MIT-yellow)
+
+NightBreach is an autonomous, crash-safe **Red-Team auditing and defensive-remediation crew** built with **Tirion**, orchestrated on **Future AGI Omega** (`@future-agi/omega-core`), and gated by **SonarQube Cloud** + native test suites across **Python, TypeScript/JavaScript, Go, Java, and Rust**.
 
 ---
 
-## Why Teams Leave NightBreach Running Every Day
+## Core Capabilities
 
-- **Overnight Full-Repo Patrol (`nightbreach patrol`):** Runs unattended for 6+ hours with atomic per-module and per-fix checkpoints, surfacing **Adversarial Blind Spots** beyond static SAST rules and leaving verified green `nightshift/fix-<id>` branches (or opt-in Draft PRs) for morning review.
-- **Daily PR & Branch Guard (`nightbreach guard main`):** Audits **only changed files** (`git diff main...HEAD` + local edits) in seconds — run locally before opening a PR or automatically in GitHub Actions with **SARIF 2.1.0** inline annotations in GitHub's Security Tab.
-- **Smart Token-Aware Orchestration:** Maps repo architecture, frameworks, global auth middlewares, and runs a **0-token deterministic secret & SCA pre-scanner** first — then dispatches **only** the relevant Red-Team specialists per file, skipping boilerplate and test fixtures.
-- **Triple-Gated Remediation:** Hands scoped findings (with CWE, OWASP, verbatim evidence, and Verification PoC) to headless **`tirion --prompt`** inside Omega's `LocalSandbox` (`inheritEnv: false`). Nothing is kept unless **patch integrity** (no deleted tests, bounded diff), **native tests**, and **SonarQube Cloud's Quality Gate** all pass.
+- **Smart Token-Aware Routing:** Maps repository architecture, frameworks, global auth middlewares, and runs a **0-token deterministic secret & SCA pre-scanner** first — then dispatches only the relevant Red-Team specialists per file (saving 40–65% of tokens).
+- **Research-Backed Red-Team Crew:** Three specialized agents ([AGENTS.md](AGENTS.md), [docs/RESEARCH.md](docs/RESEARCH.md)) hunt for BOLA/IDOR, JWT bypasses, TOCTOU race conditions, mass assignment, SQL/OS/SSTI injection, SSRF, AI-generated fallback secrets, and chaos/DoS misconfigurations.
+- **Triple-Gated Remediation:** Hands scoped findings (with CWE, OWASP, verbatim evidence, and Verification PoC) to headless **`tirion --prompt`** inside Omega's `LocalSandbox` (`inheritEnv: false`). Never touches `main` — keeps a `nightshift/fix-<id>` branch only if **patch integrity** (zero deleted tests, bounded diff), **native tests**, and **SonarQube Cloud's Quality Gate** all pass.
+- **Everyday Developer & CI Workflow:** Audit only changed files (`nightbreach guard main`), upload **SARIF 2.1.0** (`runs/nightbreach.sarif`) to GitHub Code Scanning, or open idempotent **Draft PRs** (`--open-prs`) for verified green fix branches.
+- **Pull-the-Plug Crash Safety:** Atomic disk checkpoints (`state/checkpoint.json`) after every phase, module, and fix — hard kills resume with **0 repeated work**.
 
 ---
 
-## Architecture & Multi-Agent Roster
-
-See **[AGENTS.md](AGENTS.md)** for the full agent charter and **[docs/RESEARCH.md](docs/RESEARCH.md)** for the peer-reviewed AI-code & bug-bounty research behind every playbook.
+## Architecture
 
 ```mermaid
-flowchart TD
-    Target["Target Repo (Python / TS-JS / Go / Java / Rust)"] --> Intake["1. Polyglot Intake & 0-Token Pre-Scan<br/>Architecture & middleware map + grep secrets/SCA + SonarQube Cloud"]
-    Intake --> State[("state/checkpoint.json<br/>Atomic write after every step, module & fix")]
-    State --> Router["2. Smart Orchestrator Router<br/>Dispatches only relevant Red-Team agents per file"]
-    Router --> Auth["Auth & Access Breaker<br/>BOLA/IDOR, RBAC, JWT, TOCTOU, Mass Assignment"]
-    Router --> Input["Taint & Injection Breaker<br/>SQL/OS/SSTI, SSRF, Path Traversal, AI Fallback Secrets"]
-    Router --> Config["Posture & Chaos Breaker<br/>CORS, Debug/Error Oracles, Weak Crypto, DoS/Timeouts"]
-    Auth --> Verify["3. Grounding Verifier & Evidence Fusion<br/>0-token line/snippet verification + SonarQube correlation + Risk Score (0-100)"]
-    Input --> Verify
-    Config --> Verify
-    Verify --> State
-    Verify --> Remediate["4. Sandboxed Tirion Remediation<br/>Omega SubagentSupervisor + LocalSandbox (inheritEnv: false)<br/>nightshift/fix-id → Patch Guard → Native Tests + SonarQube Gate → Optional Draft PR"]
-    Remediate --> State
-    Remediate --> Report["5. Executive Debrief<br/>morning-report.html · morning-report.md · nightbreach.sarif · shift-history.json"]
+flowchart LR
+    Repo["Target Repo<br/>(Py / TS-JS / Go / Java / Rust)"] --> Intake["1. Polyglot Intake<br/>Arch map + 0-token Secrets/SCA<br/>+ SonarQube Cloud"]
+    Intake --> Router["2. Smart Router<br/>Auth · Taint · Posture<br/>Red-Team Agents"]
+    Router --> Triage["3. Grounding Verifier<br/>& Risk Fusion (0–100)"]
+    Triage --> Fix["4. Sandboxed Tirion<br/>nightshift/fix-id<br/>Tests + Sonar Gate"]
+    Fix --> Report["5. Executive Debrief<br/>HTML · MD · SARIF<br/>Draft PRs · Webhook"]
 ```
-
----
-
-## Prerequisites
-
-- **Node.js** `>= 22.18.0`
-- **Tirion CLI** (`tirion` on `PATH` or auto-detected at `%LOCALAPPDATA%\Programs\tirion\tirion.exe` on Windows)
-- **Native test runner** for your target repo (`pytest`, `npm test`, `go test`, `mvn test`, or `cargo test`)
-- **LLM provider:** Local **Ollama** (`ollama:qwen2.5-coder:7b` — free, zero rate limits), **Google Gemini**, **Groq**, or **OpenRouter**
-- **SonarQube Cloud** (`SONAR_TOKEN` + `SONAR_PROJECT_KEY` — optional for local smoke tests, required for remote Quality Gate & CI)
 
 ---
 
 ## Quick Start
 
+**Prerequisites:** Node.js `>= 22.18.0`, Tirion CLI, target repo test runner (`pytest` / `npm test` / `go test`), and one LLM provider (**Ollama** local `qwen2.5-coder:7b`, Google Gemini, Groq, or OpenRouter).
+
 ```bash
 npm install
 cp .env.example .env
-# Set TARGET_REPO_PATH=./examples/sample-target and PRIMARY_MODEL=ollama:qwen2.5-coder:7b (or Google/Groq key)
-npm run build
-npm test
+# Edit .env: set TARGET_REPO_PATH=./examples/sample-target and PRIMARY_MODEL=ollama:qwen2.5-coder:7b
+npm run verify
 ```
 
-### Branded NightBreach Commands
+### Commands
 
-```bash
-# Fast targeted Red-Team strike (0 pacing, max 2 modules)
-npm run nb:strike
-
-# Full 6+ hour unattended overnight patrol
-npm run nb:patrol
-
-# Incremental PR / local branch diff guard (audits ONLY changed files)
-npm run nb:guard
-# or against any ref:
-node dist/src/index.js guard origin/main
-
-# Open idempotent Draft PRs for verified green fix branches (requires GITHUB_TOKEN)
-node dist/src/index.js patrol --open-prs
-
-# Regenerate Executive Morning Threat Briefing (HTML + MD + SARIF 2.1.0)
-npm run nb:debrief
-
-# Inspect live checkpoint progress without mutating state
-npm run nb:status
-
-# Reset checkpoint for a fresh shift
-npm run nb:reset
-```
-
-*(Legacy flags `--fast-test`, `--overnight`, `--diff [ref]`, `--open-prs`, `--report-only`, `--reset` remain fully supported.)*
+| Command | Script | Purpose |
+|---|---|---|
+| `nightbreach strike` | `npm run nb:strike` | Fast Red-Team smoke test (0 pacing, max 2 modules) |
+| `nightbreach patrol` | `npm run nb:patrol` | Full 6+ hour unattended overnight shift (`--open-prs` optional) |
+| `nightbreach guard [ref]` | `npm run nb:guard` | Incremental PR/branch diff audit (changed files only) |
+| `nightbreach debrief` | `npm run nb:debrief` | Regenerate HTML, Markdown, and SARIF 2.1.0 reports |
+| `nightbreach status` | `npm run nb:status` | Inspect live shift progress from `state/checkpoint.json` |
+| `nightbreach reset` | `npm run nb:reset` | Clear saved checkpoint to start a fresh shift |
 
 ---
 
 ## Pull-the-Plug Test (Crash Recovery)
 
-NightBreach persists `state/checkpoint.json` atomically (`write .tmp` → `renameSync`) after every phase, module, and fix attempt:
-
-1. Point `TARGET_REPO_PATH=./examples/sample-target` in `.env` and run `npm run nb:strike`.
-2. After at least one module completes in `runs/night-shift.log`, hard-kill the process (`Ctrl+C` or close the terminal).
+1. Run `npm run nb:strike` against `./examples/sample-target`.
+2. After at least one module logs in `runs/night-shift.log`, hard-kill the process (`Ctrl+C` or close the terminal).
 3. Run `npm run nb:strike` again.
-4. Confirm `runs/night-shift.log` prints `checkpoint.resumed` and `module.skipped` for completed modules, finishing the rest with **0 repeated work** and displaying the **Crash Recoveries** badge in `runs/morning-report.html`.
+4. Confirm `runs/night-shift.log` prints `checkpoint.resumed` and `module.skipped` — finishing remaining modules with **0 repeated work** and showing the **Crash Recoveries** badge in `runs/morning-report.html`.
 
 ---
 
-## GitHub Actions CI Integration
+## Project Structure
 
-- **[.github/workflows/sonarqube.yml](.github/workflows/sonarqube.yml):** Runs build, unit tests, and SonarQube Cloud's default Quality Gate on every push to `main` and every PR.
-- **[.github/workflows/nightbreach-pr.yml](.github/workflows/nightbreach-pr.yml):** Runs `nightbreach guard` on every PR diff and uploads `runs/nightbreach.sarif` to **GitHub Code Scanning** for inline PR annotations.
+```text
+├── src/
+│   ├── index.ts                 # Branded CLI entrypoint (patrol, strike, guard, debrief, status)
+│   ├── config.ts                # Zod-validated environment configuration & safety caps
+│   ├── llm/client.ts            # Omega LLM client (429 backoff, failover, JSON sanitizer/repair)
+│   ├── state/                   # Atomic CheckpointStore & structured JSONL ShiftLogger
+│   ├── integrations/            # Polyglot adapters, repo scanner, static secret/SCA, SonarQube, GitOps, Tirion, Draft PRs
+│   ├── agents/                  # 3 Red-Team auditors, Orchestrator router/fusion, Grounding verifier, Remediator
+│   ├── workflow/nightshift.ts   # Crash-safe 5-phase Omega workflow graph
+│   └── report/                  # Executive HTML/MD dashboard, SARIF 2.1.0 exporter, shift history
+├── tests/                       # 29 unit tests across 11 suites (zero live API calls)
+├── examples/sample-target/      # Built-in vulnerable mini-app + pytest suite for instant demos
+├── docs/                        # RESEARCH.md (bug bounty & AI-code papers) and PLAN.md
+├── AGENTS.md                    # Complete multi-agent roster, trigger rules & guardrails
+└── .github/workflows/           # SonarQube Cloud Quality Gate & PR SARIF review workflows
+```
 
 ---
 
 ## AI Tools Used
 
-- **Tirion (Primary Builder & Remediation Worker):** Primary development environment and headless defensive-remediation engineer (`tirion --prompt`).
-- **Future AGI Omega** (`@future-agi/omega-core`, `@future-agi/omega-sdk`, `@future-agi/omega-memory`): Multi-agent workflow orchestration & CLI subagent supervision runtime.
-- **Antigravity / Gemini:** Assisted with architecture planning, security research synthesis, TypeScript implementation, and test authoring.
+- **Tirion (Primary Builder & Remediation Worker):** Primary builder and headless defensive-remediation engineer (`tirion --prompt`).
+- **Future AGI Omega** (`@future-agi/omega-core`, `@future-agi/omega-sdk`, `@future-agi/omega-memory`): Multi-agent workflow orchestration & CLI subagent supervision.
+- **Antigravity / Gemini:** Assisted with architecture planning, security research synthesis, TypeScript implementation, and testing.
 
 ---
 
