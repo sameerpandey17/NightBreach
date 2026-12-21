@@ -1,0 +1,39 @@
+{
+  "name": "nightbreach",
+  "version": "0.1.0",
+  "description": "Overnight Omega multi-agent adversarial code-auditing and Tirion defensive-remediation crew for Python repositories",
+  "type": "module",
+  "license": "MIT",
+  "bin": {
+    "nightbreach": "./dist/src/index.js"
+  },
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/src/index.js",
+    "start:fast": "node dist/src/index.js --fast-test",
+    "start:overnight": "node dist/src/index.js --overnight",
+    "audit:diff": "node dist/src/index.js --diff main",
+    "report": "node dist/src/index.js --report-only",
+    "nb:patrol": "node dist/src/index.js patrol",
+    "nb:strike": "node dist/src/index.js strike",
+    "nb:guard": "node dist/src/index.js guard main",
+    "nb:debrief": "node dist/src/index.js debrief",
+    "nb:status": "node dist/src/index.js status",
+    "nb:reset": "node dist/src/index.js reset",
+    "test": "node --test dist/tests/*.test.js",
+    "clean": "node -e \"import('node:fs').then(fs=>fs.rmSync('dist',{recursive:true,force:true}))\""
+  },
+  "dependencies": {
+    "@future-agi/omega-core": "^1.9.0",
+    "@future-agi/omega-memory": "^1.9.0",
+    "@future-agi/omega-sdk": "^1.9.0",
+    "zod": "^3.25.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "typescript": "^5.8.0"
+  }
+}

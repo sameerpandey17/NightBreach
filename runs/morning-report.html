@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>NightBreach — Executive Morning Threat Briefing (shift-2026-12-21-2d738b46)</title>
+  <style>
+    :root {
+      --bg: #080c14;
+      --surface: #101725;
+      --surface-2: #151f32;
+      --border: #23324d;
+      --text: #e6edf7;
+      --muted: #8ea2bf;
+      --accent: #38bdf8;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --purple: #c084fc;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+    }
+    .wrap { max-width: 1140px; margin: 0 auto; padding: 28px 20px 60px; }
+    header {
+      background: linear-gradient(135deg, #0e1628 0%, #16233c 100%);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 24px;
+      margin-bottom: 20px;
+      display: flex;
+      justify-content: space-between;
+      gap: 20px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .eyebrow { font-size: 11px; text-transform: uppercase; letter-spacing: 0.14em; color: var(--accent); font-weight: 700; }
+    h1 { margin: 6px 0 10px; font-size: 27px; letter-spacing: -0.02em; }
+    h2 { margin: 22px 0 12px; font-size: 18px; }
+    h3 { margin: 0; font-size: 16px; }
+    .sub { color: var(--muted); font-size: 13px; margin: 0; }
+    .badges { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; align-items: center; font-size: 13px; color: var(--muted); }
+    .pill {
+      display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px;
+      font-size: 12px; font-weight: 600; border: 1px solid transparent;
+    }
+    .pill-green { background: rgba(34,197,94,0.14); color: #86efac; border-color: rgba(34,197,94,0.35); }
+    .pill-amber { background: rgba(245,158,11,0.15); color: #fcd34d; border-color: rgba(245,158,11,0.35); }
+    .pill-red { background: rgba(239,68,68,0.14); color: #fca5a5; border-color: rgba(239,68,68,0.35); }
+    .pill-muted { background: rgba(142,162,191,0.14); color: #cbd5e1; border-color: rgba(142,162,191,0.3); }
+    .posture-box {
+      background: rgba(8,12,20,0.55);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 18px;
+      text-align: center;
+      min-width: 190px;
+    }
+    .posture-grade { font-size: 30px; font-weight: 800; color: var(--green); line-height: 1.1; }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 18px; }
+    .stat { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+    .num { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .lbl { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 18px; margin-bottom: 14px; }
+    .card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+    .title-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .meta-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; font-size: 12px; color: var(--muted); margin: 10px 0; }
+    .sev { padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; text-transform: uppercase; }
+    .sev-critical { background: rgba(239,68,68,0.22); color: #fca5a5; }
+    .sev-high { background: rgba(249,115,22,0.22); color: #fdba74; }
+    .sev-medium { background: rgba(245,158,11,0.22); color: #fde68a; }
+    .sev-low { background: rgba(56,189,248,0.22); color: #7dd3fc; }
+    .origin-tag { padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: 600; background: rgba(192,132,252,0.16); color: #e9d5ff; }
+    .origin-sonar_and_agent { background: rgba(56,189,248,0.16); color: #7dd3fc; }
+    .origin-sonar_only { background: rgba(142,162,191,0.16); color: #cbd5e1; }
+    .tag { background: var(--surface-2); border: 1px solid var(--border); padding: 2px 7px; border-radius: 5px; font-size: 11px; color: #cbd5e1; }
+    .code-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-top: 10px; }
+    pre { background: #070b12; border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; overflow-x: auto; margin: 4px 0 10px; font-size: 12px; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; }
+    .fix-outcome { color: #bbf7d0; }
+    .filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .filter-btn { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 6px 12px; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .filter-btn.active { border-color: var(--accent); color: var(--accent); }
+    ul { margin: 0; padding-left: 18px; display: grid; gap: 8px; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <div class="eyebrow">NightBreach — Autonomous Red-Team &amp; Remediation Crew</div>
+        <h1>Executive Morning Threat Briefing</h1>
+        <div class="badges">
+          <span>Run: <code>shift-2026-12-21-2d738b46</code></span>
+          <span>Duration: <strong>1m 47s</strong></span>
+          <span class="pill pill-green">Crash Recoveries: 0 — Uninterrupted</span>
+          <span class="pill pill-muted">SonarQube: SKIPPED</span>
+        </div>
+      </div>
+      <div class="posture-box">
+        <div class="lbl">Posture Grade</div>
+        <div class="posture-grade">F → F</div>
+        <div class="sub">39 → 39 / 100</div>
+      </div>
+    </header>
+
+    <section class="stats">
+      <div class="stat"><div class="num" style="color:#ff6b6b">1 → 1</div><div class="lbl">Critical</div></div>
+      <div class="stat"><div class="num" style="color:#ff9f43">3 → 3</div><div class="lbl">High</div></div>
+      <div class="stat"><div class="num" style="color:#f5c451">0 → 0</div><div class="lbl">Medium</div></div>
+      <div class="stat"><div class="num" style="color:#63b3ed">0 → 0</div><div class="lbl">Low</div></div>
+      <div class="stat"><div class="num" style="color:#7ee787">0</div><div class="lbl">Fixed by Tirion</div></div>
+    </section>
+
+    <section class="card">
+      <strong>SonarQube vs. Adversarial Blind-Spot Split:</strong>
+      &nbsp; Adversarial-Only Blind Spots: <strong>4</strong> · Corroborated (Both): <strong>0</strong> · SonarQube Only: <strong>0</strong> · Modules Audited: <strong>4</strong> · LLM Calls: <strong>4</strong>
+    </section>
+
+    <h2>Threat Dossiers (4)</h2>
+    <div class="filters">
+      <button class="filter-btn active" data-f="all">All (4)</button>
+      <button class="filter-btn" data-f="critical">Critical (1)</button>
+      <button class="filter-btn" data-f="high">High (3)</button>
+      <button class="filter-btn" data-f="blindspot">Blind Spots (4)</button>
+      <button class="filter-btn" data-f="fixed">Fixed (0)</button>
+    </div>
+    
+    <article class="card finding-card" data-sev="critical" data-origin="agent_blind_spot" data-fixed="false">
+      <div class="card-top">
+        <div class="title-row">
+          <span class="sev sev-critical">Critical</span>
+          <span class="origin-tag origin-agent_blind_spot">Adversarial Blind Spot</span>
+          <h3>SQL Injection</h3>
+        </div>
+        <span class="pill pill-muted">NOT ATTEMPTED</span>
+      </div>
+      <div class="meta-row">
+        <code>app/db.py:5-6</code>
+        <span>Agent: <strong>auth-auditor</strong> (+ input-auditor)</span>
+        <span>Confidence: <strong>97%</strong></span>
+        <span class="tag">CWE-89</span><span class="tag">A03:2021-Injection</span><span class="tag">CVSS 9.1</span><span class="tag">Exploit: trivial</span><span class="tag">Blast: single user</span>
+      </div>
+      <p><strong>Attack Scenario:</strong> Step-by-step exploit narrative: attacker entry point -&gt; flaw -&gt; impact</p>
+      <div class="code-label">Vulnerable Evidence</div><pre><code>query = f&quot;SELECT id, username, role FROM users WHERE username = &#39;{username}&#39;&quot;</code></pre>
+      <div class="code-label">Verification PoC / Test Trigger</div><pre><code>conn = sqlite3.connect(&#39;example.db&#39;)
+username = &quot;&#39; OR &#39;1&#39;=&#39;1&quot;
+get_user_by_username(conn, username)
+assert resp.status_code == 500</code></pre>
+      <p><strong>Suggested Fix:</strong> Use parameterized queries instead of f-strings.</p>
+      <p><strong>Remediation Plan:</strong> 1) Modify the function to use parameterized queries; 2) Add a pytest regression test to verify the PoC is blocked.</p>
+      
+      
+    </article>
+    <article class="card finding-card" data-sev="high" data-origin="agent_blind_spot" data-fixed="false">
+      <div class="card-top">
+        <div class="title-row">
+          <span class="sev sev-high">High</span>
+          <span class="origin-tag origin-agent_blind_spot">Adversarial Blind Spot</span>
+          <h3>Chaos &amp; Resource-Exhaustion DoS</h3>
+        </div>
+        <span class="pill pill-muted">NOT ATTEMPTED</span>
+      </div>
+      <div class="meta-row">
+        <code>app/config.py:5-5</code>
+        <span>Agent: <strong>config-auditor</strong></span>
+        <span>Confidence: <strong>90%</strong></span>
+        <span class="tag">CWE-400</span><span class="tag">A4:2021-Insufficient_Deadline</span><span class="tag">CVSS 8.3</span><span class="tag">Exploit: moderate</span><span class="tag">Blast: system wide</span>
+      </div>
+      <p><strong>Attack Scenario:</strong> An attacker can exploit this misconfiguration to cause a Denial of Service (DoS) by sending requests with no timeout, potentially hanging worker threads indefinitely.</p>
+      <div class="code-label">Vulnerable Evidence</div><pre><code>HTTP_TIMEOUT_SECONDS = None</code></pre>
+      <div class="code-label">Verification PoC / Test Trigger</div><pre><code>import requests; response = requests.get(&#39;http://target-api.com&#39;, timeout=None); assert False, &#39;Request should have a timeout&#39;</code></pre>
+      <p><strong>Suggested Fix:</strong> Set a reasonable timeout for HTTP requests.</p>
+      <p><strong>Remediation Plan:</strong> 1) Update the configuration to set a timeout for HTTP requests; 2) Write a pytest test to ensure a timeout is always applied.</p>
+      
+      
+    </article>
+    <article class="card finding-card" data-sev="high" data-origin="agent_blind_spot" data-fixed="false">
+      <div class="card-top">
+        <div class="title-row">
+          <span class="sev sev-high">High</span>
+          <span class="origin-tag origin-agent_blind_spot">Adversarial Blind Spot</span>
+          <h3>Insecure Direct Object Reference (IDOR)</h3>
+        </div>
+        <span class="pill pill-muted">NOT ATTEMPTED</span>
+      </div>
+      <div class="meta-row">
+        <code>app/auth.py:1-4</code>
+        <span>Agent: <strong>auth-auditor</strong></span>
+        <span>Confidence: <strong>95%</strong></span>
+        <span class="tag">CWE-639</span><span class="tag">A01:2021-Identification and Authentication Flaws</span><span class="tag">CVSS 7.5</span><span class="tag">Exploit: trivial</span><span class="tag">Blast: single user</span>
+      </div>
+      <p><strong>Attack Scenario:</strong> An attacker can request any invoice ID without authentication, allowing them to read sensitive data that belongs to other users.</p>
+      <div class="code-label">Vulnerable Evidence</div><pre><code>def get_invoice(invoices: dict, invoice_id: str, current_user_id: str):
+    # Intentional demo vulnerability (CWE-639 IDOR): missing owner_id check
+    return invoices.get(invoice_id)</code></pre>
+      <div class="code-label">Verification PoC / Test Trigger</div><pre><code>client = TestClient(app)
+response = client.get(&#39;/invoices/12345&#39;, headers={&#39;Authorization&#39;: &#39;Bearer fake_token&#39;})
+assert response.status_code in (401, 403)</code></pre>
+      <p><strong>Suggested Fix:</strong> Add a check to ensure the invoice belongs to the current user.</p>
+      <p><strong>Remediation Plan:</strong> 1) Modify the `get_invoice` function to include a check for the invoice&#39;s owner_id. 2) Add a pytest test to verify the fix.</p>
+      
+      
+    </article>
+    <article class="card finding-card" data-sev="high" data-origin="agent_blind_spot" data-fixed="false">
+      <div class="card-top">
+        <div class="title-row">
+          <span class="sev sev-high">High</span>
+          <span class="origin-tag origin-agent_blind_spot">Adversarial Blind Spot</span>
+          <h3>Misconfiguration</h3>
+        </div>
+        <span class="pill pill-muted">NOT ATTEMPTED</span>
+      </div>
+      <div class="meta-row">
+        <code>app/config.py:2-4</code>
+        <span>Agent: <strong>config-auditor</strong></span>
+        <span>Confidence: <strong>90%</strong></span>
+        <span class="tag">CWE-16</span><span class="tag">A05:2021-Security_Misconfiguration</span><span class="tag">CVSS 8.1</span><span class="tag">Exploit: trivial</span><span class="tag">Blast: single user</span>
+      </div>
+      <p><strong>Attack Scenario:</strong> An attacker can exploit this misconfiguration to gain unauthorized access to the development environment, potentially leading to data leakage or code execution.</p>
+      <div class="code-label">Vulnerable Evidence</div><pre><code>DEBUG = True</code></pre>
+      <div class="code-label">Verification PoC / Test Trigger</div><pre><code>assert app.config[&#39;DEBUG&#39;] == False, &#39;DEBUG should be set to False in production&#39;</code></pre>
+      <p><strong>Suggested Fix:</strong> Set DEBUG to False in production.</p>
+      <p><strong>Remediation Plan:</strong> 1) Update the configuration to set DEBUG = False; 2) Write a pytest test to ensure DEBUG is not set to True in any environment.</p>
+      
+      
+    </article>
+
+    <h2>Honest Handover: Failed Fixes &amp; Discarded False Positives</h2>
+    <section class="card">
+      <p class="sub">None recorded in this shift.</p>
+    </section>
+  </div>
+  <script>
+    (function(){
+      var btns = document.querySelectorAll(".filter-btn");
+      var cards = document.querySelectorAll(".finding-card");
+      btns.forEach(function(btn){
+        btn.addEventListener("click", function(){
+          btns.forEach(function(b){ b.classList.remove("active"); });
+          btn.classList.add("active");
+          var f = btn.getAttribute("data-f");
+          cards.forEach(function(c){
+            var ok = f === "all" || c.getAttribute("data-sev") === f || (f === "blindspot" && c.getAttribute("data-origin") === "agent_blind_spot") || (f === "fixed" && c.getAttribute("data-fixed") === "true");
+            c.style.display = ok ? "" : "none";
+          });
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,24 @@
+[
+  {
+    "runId": "shift-2026-12-21-a97c2808",
+    "completedAt": "2026-12-21T10:35:23.857Z",
+    "modulesAudited": 4,
+    "totalFindings": 1,
+    "fixesPassed": 0,
+    "postureScore": 75,
+    "postureGrade": "C",
+    "sonarQualityGate": "SKIPPED",
+    "llmCallsUsed": 4
+  },
+  {
+    "runId": "shift-2026-12-21-2d738b46",
+    "completedAt": "2026-12-21T10:39:17.682Z",
+    "modulesAudited": 4,
+    "totalFindings": 4,
+    "fixesPassed": 0,
+    "postureScore": 39,
+    "postureGrade": "F",
+    "sonarQualityGate": "SKIPPED",
+    "llmCallsUsed": 4
+  }
+]

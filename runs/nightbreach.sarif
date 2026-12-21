@@ -1,0 +1,243 @@
+{
+  "$schema": "https://raw.githubusercontent.com/oasis-tcs/sarif-spec/main/sarif-2.1/schema/sarif-schema-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "NightBreach",
+          "version": "0.2.0",
+          "informationUri": "https://github.com/nightbreach/nightbreach",
+          "rules": [
+            {
+              "id": "CWE-89",
+              "name": "SQL Injection",
+              "shortDescription": {
+                "text": "SQL Injection"
+              },
+              "fullDescription": {
+                "text": "Step-by-step exploit narrative: attacker entry point -> flaw -> impact"
+              },
+              "help": {
+                "text": "Use parameterized queries instead of f-strings.\n\nRemediation Plan:\n1) Modify the function to use parameterized queries; 2) Add a pytest regression test to verify the PoC is blocked."
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "critical",
+                  "CWE-89",
+                  "A03:2021-Injection",
+                  "agent_blind_spot"
+                ],
+                "security-severity": "9.1"
+              }
+            },
+            {
+              "id": "CWE-400",
+              "name": "Chaos & Resource-Exhaustion DoS",
+              "shortDescription": {
+                "text": "Chaos & Resource-Exhaustion DoS"
+              },
+              "fullDescription": {
+                "text": "An attacker can exploit this misconfiguration to cause a Denial of Service (DoS) by sending requests with no timeout, potentially hanging worker threads indefinitely."
+              },
+              "help": {
+                "text": "Set a reasonable timeout for HTTP requests.\n\nRemediation Plan:\n1) Update the configuration to set a timeout for HTTP requests; 2) Write a pytest test to ensure a timeout is always applied."
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "high",
+                  "CWE-400",
+                  "A4:2021-Insufficient_Deadline",
+                  "agent_blind_spot"
+                ],
+                "security-severity": "8.3"
+              }
+            },
+            {
+              "id": "CWE-639",
+              "name": "Insecure Direct Object Reference (IDOR)",
+              "shortDescription": {
+                "text": "Insecure Direct Object Reference (IDOR)"
+              },
+              "fullDescription": {
+                "text": "An attacker can request any invoice ID without authentication, allowing them to read sensitive data that belongs to other users."
+              },
+              "help": {
+                "text": "Add a check to ensure the invoice belongs to the current user.\n\nRemediation Plan:\n1) Modify the `get_invoice` function to include a check for the invoice's owner_id. 2) Add a pytest test to verify the fix."
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "high",
+                  "CWE-639",
+                  "A01:2021-Identification and Authentication Flaws",
+                  "agent_blind_spot"
+                ],
+                "security-severity": "7.5"
+              }
+            },
+            {
+              "id": "CWE-16",
+              "name": "Misconfiguration",
+              "shortDescription": {
+                "text": "Misconfiguration"
+              },
+              "fullDescription": {
+                "text": "An attacker can exploit this misconfiguration to gain unauthorized access to the development environment, potentially leading to data leakage or code execution."
+              },
+              "help": {
+                "text": "Set DEBUG to False in production.\n\nRemediation Plan:\n1) Update the configuration to set DEBUG = False; 2) Write a pytest test to ensure DEBUG is not set to True in any environment."
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "high",
+                  "CWE-16",
+                  "A05:2021-Security_Misconfiguration",
+                  "agent_blind_spot"
+                ],
+                "security-severity": "8.1"
+              }
+            }
+          ]
+        }
+      },
+      "results": [
+        {
+          "ruleId": "CWE-89",
+          "level": "error",
+          "message": {
+            "text": "SQL Injection: Step-by-step exploit narrative: attacker entry point -> flaw -> impact (Agent: auth-auditor, Confidence: 97%)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/db.py"
+                },
+                "region": {
+                  "startLine": 5,
+                  "endLine": 6,
+                  "snippet": {
+                    "text": "query = f\"SELECT id, username, role FROM users WHERE username = '{username}'\""
+                  }
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "nightbreachFindingId": "AUTH-04341A70"
+          },
+          "properties": {
+            "confidence": 97,
+            "sourceAgent": "auth-auditor",
+            "origin": "agent_blind_spot",
+            "autoFixable": true,
+            "sonarIssueKey": "optional Sonar key if correlated"
+          }
+        },
+        {
+          "ruleId": "CWE-400",
+          "level": "error",
+          "message": {
+            "text": "Chaos & Resource-Exhaustion DoS: An attacker can exploit this misconfiguration to cause a Denial of Service (DoS) by sending requests with no timeout, potentially hanging worker threads indefinitely. (Agent: config-auditor, Confidence: 90%)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/config.py"
+                },
+                "region": {
+                  "startLine": 5,
+                  "endLine": 5,
+                  "snippet": {
+                    "text": "HTTP_TIMEOUT_SECONDS = None"
+                  }
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "nightbreachFindingId": "CFG-39FEC4B1"
+          },
+          "properties": {
+            "confidence": 90,
+            "sourceAgent": "config-auditor",
+            "origin": "agent_blind_spot",
+            "autoFixable": true,
+            "sonarIssueKey": "None"
+          }
+        },
+        {
+          "ruleId": "CWE-639",
+          "level": "error",
+          "message": {
+            "text": "Insecure Direct Object Reference (IDOR): An attacker can request any invoice ID without authentication, allowing them to read sensitive data that belongs to other users. (Agent: auth-auditor, Confidence: 95%)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/auth.py"
+                },
+                "region": {
+                  "startLine": 1,
+                  "endLine": 4,
+                  "snippet": {
+                    "text": "def get_invoice(invoices: dict, invoice_id: str, current_user_id: str):\n    # Intentional demo vulnerability (CWE-639 IDOR): missing owner_id check\n    return invoices.get(invoice_id)"
+                  }
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "nightbreachFindingId": "AUTH-42A5D54C"
+          },
+          "properties": {
+            "confidence": 95,
+            "sourceAgent": "auth-auditor",
+            "origin": "agent_blind_spot",
+            "autoFixable": true,
+            "sonarIssueKey": "None"
+          }
+        },
+        {
+          "ruleId": "CWE-16",
+          "level": "error",
+          "message": {
+            "text": "Misconfiguration: An attacker can exploit this misconfiguration to gain unauthorized access to the development environment, potentially leading to data leakage or code execution. (Agent: config-auditor, Confidence: 90%)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/config.py"
+                },
+                "region": {
+                  "startLine": 2,
+                  "endLine": 4,
+                  "snippet": {
+                    "text": "DEBUG = True"
+                  }
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "nightbreachFindingId": "CFG-07B3457E"
+          },
+          "properties": {
+            "confidence": 90,
+            "sourceAgent": "config-auditor",
+            "origin": "agent_blind_spot",
+            "autoFixable": true,
+            "sonarIssueKey": "None"
+          }
+        }
+      ]
+    }
+  ]
+}

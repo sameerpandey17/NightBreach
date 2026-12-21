@@ -1,0 +1,21 @@
+# Dependencies & Build
+node_modules/
+dist/
+dist-test/
+*.tsbuildinfo
+
+# Secrets & Environment
+.env
+.env.local
+.env.*.local
+
+# Temporary / Runtime State Artifacts
+state/
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Note: Keep runs/ tracked if committing your 6-hour log & morning report for judging!
