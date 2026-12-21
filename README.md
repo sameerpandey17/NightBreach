@@ -51,7 +51,7 @@ npm run verify
 | Command | Script | Purpose |
 |---|---|---|
 | `nightbreach strike` | `npm run nb:strike` | Fast Red-Team smoke test (0 pacing, max 2 modules) |
-| `nightbreach patrol` | `npm run nb:patrol` | Full 6+ hour unattended overnight shift (`--open-prs` optional) |
+| `nightbreach patrol` | `npm run nb:patrol` | Overnight shift (incremental from last commit; `--full` / `--open-prs`) |
 | `nightbreach guard [ref]` | `npm run nb:guard` | Incremental PR/branch diff audit (changed files only) |
 | `nightbreach debrief` | `npm run nb:debrief` | Regenerate HTML, Markdown, and SARIF 2.1.0 reports |
 | `nightbreach status` | `npm run nb:status` | Inspect live shift progress from `state/checkpoint.json` |

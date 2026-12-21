@@ -186,6 +186,27 @@ export class GitOps {
     return res.ok && res.stdout ? res.stdout : null;
   }
 
+  public getHeadSha(): string | null {
+    const res = this.run("git", ["rev-parse", "HEAD"]);
+    return res.ok && res.stdout ? res.stdout : null;
+  }
+
+  public commitExists(sha: string): boolean {
+    if (!sha.trim()) return false;
+    return this.run("git", ["cat-file", "-e", `${sha}^{commit}`]).ok;
+  }
+
+  public getChangedFilesBetween(baseSha: string, headRef: string = "HEAD"): string[] {
+    const res = this.run("git", ["diff", "--name-only", "--diff-filter=ACMR", `${baseSha}..${headRef}`]);
+    if (!res.ok || !res.stdout) return [];
+    const changed = new Set<string>();
+    for (const line of res.stdout.split(/\r?\n/)) {
+      const clean = line.trim().replace(/\\/g, "/");
+      if (clean) changed.add(clean);
+    }
+    return [...changed].sort();
+  }
+
   public pushFixBranch(branchName: string): GitCommandResult {
     if (PROTECTED_BRANCHES.has(branchName.toLowerCase()) || !branchName.startsWith("nightshift/fix-")) {
       return {

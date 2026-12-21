@@ -25,6 +25,7 @@ export interface CliFlags {
   readonly statusOnly: boolean;
   readonly showHelp: boolean;
   readonly openPrs: boolean;
+  readonly fullScan: boolean;
   readonly diffBase?: string;
 }
 
@@ -72,6 +73,7 @@ export function parseCliArgs(argv: readonly string[]): CliFlags {
     statusOnly: command === "status" || args.has("--status"),
     showHelp: command === "help" || args.has("--help") || args.has("-h"),
     openPrs: args.has("--open-prs"),
+    fullScan: args.has("--full"),
     ...(diffBase ? { diffBase } : {}),
   };
 }
@@ -81,8 +83,8 @@ export function formatCliHelp(): string {
     `NightBreach — Autonomous Red-Team & Defensive Remediation Crew`,
     ``,
     `Commands:`,
-    `  nightbreach patrol [--open-prs]      Start/resume 6-hour unattended overnight shift`,
-    `  nightbreach strike [--open-prs]      Fast targeted red-team strike (0 pacing, max 2 modules)`,
+    `  nightbreach patrol [--full] [--open-prs]   Start/resume overnight patrol (incremental by last commit)`,
+    `  nightbreach strike [--open-prs]             Fast targeted red-team strike (0 pacing, max 2 modules)`,
     `  nightbreach guard [base-ref]         Incremental PR/branch diff audit (default: main)`,
     `  nightbreach debrief                  Regenerate Morning Threat Briefing from checkpoint`,
     `  nightbreach status                   Inspect live shift progress & checkpoint summary`,
@@ -181,6 +183,7 @@ export async function runCli(
     checkpointStore,
     ...(flags.fastTest ? { maxModules: 2 } : {}),
     ...(flags.diffBase ? { diffBase: flags.diffBase } : {}),
+    ...(flags.fullScan ? { fullScan: true } : {}),
     ...(flags.openPrs ? { openPrs: true } : {}),
     ...(options.fetchFn ? { fetchFn: options.fetchFn } : {}),
   });

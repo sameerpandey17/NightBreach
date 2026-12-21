@@ -15,6 +15,7 @@ import {
   type FixResult,
   type ShiftPhase,
 } from "../state/checkpoint.js";
+import { PatrolCursorStore } from "../state/patrol-cursor.js";
 import { ShiftLogger } from "../state/logger.js";
 import { LlmBudgetExceededError, LlmClient, type SleepFn } from "../llm/client.js";
 import {
@@ -65,6 +66,7 @@ export interface NightshiftPhaseContext {
 export interface NightshiftWorkflowOptions {
   readonly config: AppConfig;
   readonly checkpointStore?: CheckpointStore;
+  readonly patrolCursorStore?: PatrolCursorStore;
   readonly logger?: ShiftLogger;
   readonly llmClient?: LlmClient;
   readonly sonarClient?: SonarQubeClient;
@@ -73,6 +75,7 @@ export interface NightshiftWorkflowOptions {
   readonly sleep?: SleepFn;
   readonly maxModules?: number;
   readonly diffBase?: string;
+  readonly fullScan?: boolean;
   readonly openPrs?: boolean;
   readonly changedFilesOverride?: readonly string[];
   readonly onIntake?: (ctx: NightshiftPhaseContext) => Promise<void> | void;
@@ -94,6 +97,7 @@ export async function runNightshiftWorkflow(
 ): Promise<NightshiftWorkflowResult> {
   const { config } = options;
   const checkpointStore = options.checkpointStore ?? new CheckpointStore(config.stateDir);
+  const patrolCursorStore = options.patrolCursorStore ?? new PatrolCursorStore(config.stateDir);
   const { checkpoint, resumed } = checkpointStore.loadOrCreate(config.targetRepoPath);
   const logger = options.logger ?? new ShiftLogger(config.runsDir, checkpoint.runId);
   const sleep = options.sleep ?? defaultSleep;
@@ -146,20 +150,105 @@ export async function runNightshiftWorkflow(
   let signalsByFile = new Map<string, ModuleGrepSignals>();
   let sonarIssues: readonly SonarIssue[] = [];
 
-  const filterModulesForDiff = (modules: readonly ScannedModule[]): readonly ScannedModule[] => {
-    if (!options.diffBase && !options.changedFilesOverride) {
+  const expandWithAffectedImporters = (
+    allModules: readonly ScannedModule[],
+    directlyChanged: readonly string[],
+  ): Set<string> => {
+    const selected = new Set(directlyChanged.map((f) => f.replace(/\\/g, "/")));
+    const changedStems = new Set<string>();
+    for (const file of selected) {
+      const base = file.replace(/\.[^.]+$/, "");
+      const leaf = base.split("/").pop();
+      const dotted = base.replace(/\//g, ".");
+      if (leaf && leaf !== "__init__" && leaf !== "index") changedStems.add(leaf);
+      if (dotted) changedStems.add(dotted);
+    }
+
+    for (const mod of allModules) {
+      if (selected.has(mod.relativePath)) continue;
+      const importsChanged = mod.imports.some((imp) => {
+        const cleanImp = imp
+          .replace(/^\.+\//, "")
+          .replace(/\.(?:py|ts|tsx|mts|js|jsx|mjs|cjs|go|java|rs)$/i, "");
+        const impLeaf = cleanImp.split(/[/.]/).pop();
+        return (
+          changedStems.has(cleanImp) ||
+          (impLeaf !== undefined && changedStems.has(impLeaf))
+        );
+      });
+      if (importsChanged) {
+        selected.add(mod.relativePath);
+      }
+    }
+    return selected;
+  };
+
+  let headShaAtStart: string | null = null;
+
+  const filterModulesForScope = (modules: readonly ScannedModule[]): readonly ScannedModule[] => {
+    if (options.diffBase || options.changedFilesOverride) {
+      const changedFiles =
+        options.changedFilesOverride ??
+        new GitOps(config.targetRepoPath).getChangedFiles(options.diffBase);
+      const changedSet = new Set(changedFiles.map((f) => f.replace(/\\/g, "/")));
+      const filtered = modules.filter((m) => changedSet.has(m.relativePath));
+      logger.log(
+        "orchestrator",
+        "intake.diff_filter",
+        `Incremental diff mode (${options.diffBase ?? "override"}): auditing ${filtered.length}/${modules.length} changed file(s)`,
+        { meta: { changedFiles: filtered.length, skippedUnchanged: modules.length - filtered.length } },
+      );
+      return filtered;
+    }
+
+    const gitOps = new GitOps(config.targetRepoPath);
+    if (!gitOps.isGitRepo()) {
       return modules;
     }
-    const changedFiles =
-      options.changedFilesOverride ??
-      new GitOps(config.targetRepoPath).getChangedFiles(options.diffBase);
-    const changedSet = new Set(changedFiles.map((f) => f.replace(/\\/g, "/")));
-    const filtered = modules.filter((m) => changedSet.has(m.relativePath));
+
+    headShaAtStart = gitOps.getHeadSha();
+    if (options.fullScan || !headShaAtStart) {
+      return modules;
+    }
+
+    const cursor = patrolCursorStore.get(config.targetRepoPath);
+    if (!cursor) {
+      return modules;
+    }
+
+    if (!gitOps.commitExists(cursor.lastCommitSha)) {
+      logger.log(
+        "orchestrator",
+        "patrol.cursor_reset",
+        `Previous patrol commit ${cursor.lastCommitSha.slice(0, 7)} no longer exists (rebased/force-pushed); running full scan`,
+      );
+      return modules;
+    }
+
+    if (cursor.lastCommitSha === headShaAtStart) {
+      logger.log(
+        "orchestrator",
+        "patrol.up_to_date",
+        `No new commits since last patrol (${headShaAtStart.slice(0, 7)}); 0 modules to audit (pass --full to force)`,
+        { meta: { lastCommitSha: headShaAtStart } },
+      );
+      return [];
+    }
+
+    const changed = gitOps.getChangedFilesBetween(cursor.lastCommitSha, headShaAtStart);
+    const affected = expandWithAffectedImporters(modules, changed);
+    const filtered = modules.filter((m) => affected.has(m.relativePath));
     logger.log(
       "orchestrator",
-      "intake.diff_filter",
-      `Incremental diff mode (${options.diffBase ?? "override"}): auditing ${filtered.length}/${modules.length} changed file(s)`,
-      { meta: { changedFiles: filtered.length, skippedUnchanged: modules.length - filtered.length } },
+      "patrol.incremental",
+      `Incremental patrol (${cursor.lastCommitSha.slice(0, 7)}..${headShaAtStart.slice(0, 7)}): ${changed.length} changed file(s), ${filtered.length}/${modules.length} module(s) with 1-hop dependents`,
+      {
+        meta: {
+          changedFiles: changed.length,
+          affectedModules: filtered.length,
+          skippedUnchanged: modules.length - filtered.length,
+        },
+      },
     );
     return filtered;
   };
@@ -168,11 +257,11 @@ export async function runNightshiftWorkflow(
     if (scannedModules.length === 0) {
       const scan = scanRepo(config.targetRepoPath);
       repoArchitecture = scan.architecture;
-      const diffFiltered = filterModulesForDiff(scan.modules);
+      const scoped = filterModulesForScope(scan.modules);
       scannedModules =
         options.maxModules !== undefined
-          ? diffFiltered.slice(0, options.maxModules)
-          : diffFiltered;
+          ? scoped.slice(0, options.maxModules)
+          : scoped;
       const preScan = runStaticPreScan(config.targetRepoPath, scannedModules);
       signalsByFile = preScan.signalsByFile;
     }
@@ -195,11 +284,11 @@ export async function runNightshiftWorkflow(
       } else {
         const scan = scanRepo(config.targetRepoPath);
         repoArchitecture = scan.architecture;
-        const diffFiltered = filterModulesForDiff(scan.modules);
+        const scoped = filterModulesForScope(scan.modules);
         scannedModules =
           options.maxModules !== undefined
-            ? diffFiltered.slice(0, options.maxModules)
-            : diffFiltered;
+            ? scoped.slice(0, options.maxModules)
+            : scoped;
 
         const preScan = runStaticPreScan(config.targetRepoPath, scannedModules);
         signalsByFile = preScan.signalsByFile;
@@ -463,6 +552,18 @@ export async function runNightshiftWorkflow(
       }
       checkpoint.phase = "completed";
       checkpointStore.save(checkpoint);
+      // Advance the commit cursor only after a full/incremental patrol (not partial --diff or --fast-test)
+      if (!options.diffBase && !options.changedFilesOverride && options.maxModules === undefined) {
+        const finalSha = headShaAtStart ?? new GitOps(config.targetRepoPath).getHeadSha();
+        if (finalSha) {
+          patrolCursorStore.set(config.targetRepoPath, finalSha, checkpoint.runId);
+          logger.log(
+            "orchestrator",
+            "patrol.cursor_saved",
+            `Saved patrol commit cursor ${finalSha.slice(0, 7)} for next incremental shift`,
+          );
+        }
+      }
       return { skipped: false, phase: checkpoint.phase };
     },
   });
