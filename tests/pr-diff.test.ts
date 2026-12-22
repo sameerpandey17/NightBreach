@@ -15,6 +15,10 @@ import { runNightshiftWorkflow } from "../src/workflow/nightshift.js";
 
 describe("Everyday PR & Diff workflows", () => {
   it("parses branded NightBreach subcommands and --diff / --open-prs flags cleanly", () => {
+    assert.equal(parseCliArgs(["run"]).fastTest, true);
+    assert.equal(parseCliArgs(["night"]).overnight, true);
+    assert.equal(parseCliArgs(["diff", "origin/main"]).diffBase, "origin/main");
+    assert.equal(parseCliArgs(["report"]).reportOnly, true);
     assert.equal(parseCliArgs(["patrol"]).overnight, true);
     assert.equal(parseCliArgs(["strike"]).fastTest, true);
     assert.equal(parseCliArgs(["guard", "origin/main"]).diffBase, "origin/main");

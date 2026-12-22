@@ -5,6 +5,7 @@
   "type": "module",
   "license": "MIT",
   "bin": {
+    "breach": "./dist/src/index.js",
     "nightbreach": "./dist/src/index.js"
   },
   "engines": {
@@ -12,21 +13,22 @@
   },
   "scripts": {
     "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test dist/tests/*.test.js",
+    "verify": "npm run clean && npm run build && npm test",
+    "clean": "node -e \"import('node:fs').then(fs=>fs.rmSync('dist',{recursive:true,force:true}))\"",
+    "breach": "node dist/src/index.js",
+    "breach:run": "node dist/src/index.js run",
+    "breach:night": "node dist/src/index.js night",
+    "breach:diff": "node dist/src/index.js diff main",
+    "breach:report": "node dist/src/index.js report",
+    "breach:status": "node dist/src/index.js status",
+    "breach:reset": "node dist/src/index.js reset",
     "start": "node dist/src/index.js",
     "start:fast": "node dist/src/index.js --fast-test",
     "start:overnight": "node dist/src/index.js --overnight",
     "audit:diff": "node dist/src/index.js --diff main",
-    "report": "node dist/src/index.js --report-only",
-    "nb:patrol": "node dist/src/index.js patrol",
-    "nb:strike": "node dist/src/index.js strike",
-    "nb:guard": "node dist/src/index.js guard main",
-    "nb:debrief": "node dist/src/index.js debrief",
-    "nb:status": "node dist/src/index.js status",
-    "nb:reset": "node dist/src/index.js reset",
-    "typecheck": "tsc --noEmit",
-    "test": "node --test dist/tests/*.test.js",
-    "verify": "npm run clean && npm run build && npm test",
-    "clean": "node -e \"import('node:fs').then(fs=>fs.rmSync('dist',{recursive:true,force:true}))\""
+    "report": "node dist/src/index.js --report-only"
   },
   "dependencies": {
     "@future-agi/omega-core": "^1.9.0",

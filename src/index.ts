@@ -8,6 +8,10 @@ import { generateMorningReport, type GeneratedReport } from "./report/generator.
 import { runNightshiftWorkflow, type NightshiftWorkflowResult } from "./workflow/nightshift.js";
 
 export type NightBreachCommand =
+  | "run"
+  | "night"
+  | "diff"
+  | "report"
   | "patrol"
   | "strike"
   | "guard"
@@ -30,6 +34,10 @@ export interface CliFlags {
 }
 
 const KNOWN_COMMANDS = new Set<NightBreachCommand>([
+  "run",
+  "night",
+  "diff",
+  "report",
   "patrol",
   "strike",
   "guard",
@@ -49,7 +57,7 @@ export function parseCliArgs(argv: readonly string[]): CliFlags {
 
   let diffBase: string | undefined;
 
-  if (command === "guard") {
+  if (command === "guard" || command === "diff") {
     const target = argv[1];
     diffBase = target && !target.startsWith("--") ? target : "main";
   }
@@ -66,9 +74,9 @@ export function parseCliArgs(argv: readonly string[]): CliFlags {
 
   return {
     ...(command ? { command } : {}),
-    fastTest: command === "strike" || args.has("--fast-test"),
-    overnight: command === "patrol" || args.has("--overnight"),
-    reportOnly: command === "debrief" || args.has("--report-only"),
+    fastTest: command === "run" || command === "strike" || args.has("--fast-test"),
+    overnight: command === "night" || command === "patrol" || args.has("--overnight"),
+    reportOnly: command === "report" || command === "debrief" || args.has("--report-only"),
     reset: command === "reset" || args.has("--reset"),
     statusOnly: command === "status" || args.has("--status"),
     showHelp: command === "help" || args.has("--help") || args.has("-h"),
@@ -80,18 +88,29 @@ export function parseCliArgs(argv: readonly string[]): CliFlags {
 
 export function formatCliHelp(): string {
   return [
-    `NightBreach — Autonomous Red-Team & Defensive Remediation Crew`,
     ``,
-    `Commands:`,
-    `  nightbreach patrol [--full] [--open-prs]   Start/resume overnight patrol (incremental by last commit)`,
-    `  nightbreach strike [--open-prs]             Fast targeted red-team strike (0 pacing, max 2 modules)`,
-    `  nightbreach guard [base-ref]         Incremental PR/branch diff audit (default: main)`,
-    `  nightbreach debrief                  Regenerate Morning Threat Briefing from checkpoint`,
-    `  nightbreach status                   Inspect live shift progress & checkpoint summary`,
-    `  nightbreach reset                    Clear state/checkpoint.json for a fresh shift`,
+    `  NightBreach — Hack Yourself Before Someone Else Does`,
+    `  Autonomous Red-Team Auditing & Tirion Defensive Remediation`,
     ``,
-    `Compatibility Flags:`,
-    `  --overnight, --fast-test, --diff [ref], --open-prs, --report-only, --reset`,
+    `  Usage:`,
+    `    breach <command> [options]          (or: npm run breach:<command>)`,
+    ``,
+    `  1. One-Shot Audit:`,
+    `    breach run                          Fast Red-Team audit (0 pacing, quick check)`,
+    `    breach night --full                 Full-repository sweep from scratch`,
+    ``,
+    `  2. Team & PR Review:`,
+    `    breach diff [base]                  Audit ONLY files changed vs. base (default: main)`,
+    ``,
+    `  3. Daily Overnight Patrol:`,
+    `    breach night                        Incremental nightly shift (last commit -> HEAD)`,
+    `    breach night --open-prs             Also open Draft PRs for verified green fixes`,
+    ``,
+    `  Utilities:`,
+    `    breach report                       Regenerate HTML/MD/SARIF & send Slack/Discord`,
+    `    breach status                       Show live checkpoint progress`,
+    `    breach reset                        Clear state/checkpoint.json for a fresh run`,
+    ``,
   ].join("\n");
 }
 
