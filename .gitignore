@@ -11,6 +11,9 @@ dist/
 # Temporary / Runtime State Artifacts (root only — do NOT ignore src/state/)
 /state/
 
+# Local demo video clips & media exports
+/assets/
+
 # OS / Editor
 .DS_Store
 Thumbs.db
