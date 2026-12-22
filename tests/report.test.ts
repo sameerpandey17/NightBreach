@@ -81,8 +81,9 @@ describe("Morning report generator", () => {
 
       await generateMorningReport({ config, checkpoint: cp, logger, fetchFn: mockFetch });
       assert.equal(sent.length, 2);
-      assert.ok(typeof sent[0]?.body["content"] === "string");
+      assert.ok(Array.isArray(sent[0]?.body["embeds"]));
       assert.ok(typeof sent[1]?.body["text"] === "string");
+      assert.ok(Array.isArray(sent[1]?.body["blocks"]));
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

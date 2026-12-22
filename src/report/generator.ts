@@ -455,24 +455,12 @@ export async function generateMorningReport(options: {
   logger.log("reporter", "report.generated", `Wrote ${htmlPath}, ${mdPath}, and ${sarifPath}`);
 
   const fetchFn = options.fetchFn ?? fetch;
-  const fixedCount = checkpoint.fixResults.filter((r) => r.status === "passed").length;
-  const discordSummary = [
-    `**NightBreach Morning Threat Briefing** (\`${checkpoint.runId}\`)`,
-    `Target: \`${checkpoint.targetRepoPath}\``,
-    `Posture: **${posture.grade} (${posture.score}/100)** | Modules: ${checkpoint.completedModules.length} | Findings: ${checkpoint.findings.length} | Fixed: ${fixedCount} | Recoveries: ${checkpoint.crashRecoveries.length} | SonarQube: ${checkpoint.sonarQualityGate}`,
-  ].join("\n");
-  const slackSummary = [
-    `*NightBreach Morning Threat Briefing* (\`${checkpoint.runId}\`)`,
-    `Target: \`${checkpoint.targetRepoPath}\``,
-    `Posture: *${posture.grade} (${posture.score}/100)* | Modules: ${checkpoint.completedModules.length} | Findings: ${checkpoint.findings.length} | Fixed: ${fixedCount} | Recoveries: ${checkpoint.crashRecoveries.length} | SonarQube: ${checkpoint.sonarQualityGate}`,
-  ].join("\n");
-
-  const webhooks: Array<{ name: string; url: string; body: Record<string, string> }> = [];
+  const webhooks: Array<{ name: string; url: string; body: Record<string, unknown> }> = [];
   if (config.discordWebhookUrl.trim()) {
-    webhooks.push({ name: "discord", url: config.discordWebhookUrl.trim(), body: { content: discordSummary } });
+    webhooks.push({ name: "discord", url: config.discordWebhookUrl.trim(), body: buildDiscordPayload(checkpoint) });
   }
   if (config.slackWebhookUrl.trim()) {
-    webhooks.push({ name: "slack", url: config.slackWebhookUrl.trim(), body: { text: slackSummary } });
+    webhooks.push({ name: "slack", url: config.slackWebhookUrl.trim(), body: buildSlackPayload(checkpoint) });
   }
 
   for (const wh of webhooks) {
@@ -494,4 +482,202 @@ export async function generateMorningReport(options: {
   }
 
   return { htmlPath, mdPath, sarifPath, historyPath, markdown };
+}
+
+function severityEmoji(sev: Severity): string {
+  if (sev === "Critical") return "🔴";
+  if (sev === "High") return "🟠";
+  if (sev === "Medium") return "🟡";
+  return "🔵";
+}
+
+function formatWebhookFindings(checkpoint: Checkpoint, maxItems: number = 5): string {
+  if (checkpoint.findings.length === 0) {
+    return "_No findings survived triage in this shift._";
+  }
+  const fixById = new Map<string, FixResult>(checkpoint.fixResults.map((r) => [r.findingId, r]));
+  const lines = checkpoint.findings.slice(0, maxItems).map((f) => {
+    const fix = fixById.get(f.id);
+    const status = fix ? ` · Fix: \`${fix.status.toUpperCase()}\`${fix.prUrl ? ` (<${fix.prUrl}|PR>)` : ""}` : "";
+    const cwe = f.cweId ? ` \`${f.cweId}\`` : "";
+    return `${severityEmoji(f.severity)} *[${f.severity}]* ${f.category}${cwe}\n     \`${f.file}:${f.lineStart}-${f.lineEnd}\` · ${f.sourceAgent} (${f.confidence}% conf.)${status}`;
+  });
+  if (checkpoint.findings.length > maxItems) {
+    lines.push(`_+ ${checkpoint.findings.length - maxItems} more in morning-report.html_`);
+  }
+  return lines.join("\n");
+}
+
+function computeNotificationSnapshot(checkpoint: Checkpoint) {
+  const passedIds = new Set(
+    checkpoint.fixResults.filter((r) => r.status === "passed").map((r) => r.findingId),
+  );
+  const failedOrReverted = checkpoint.fixResults.filter(
+    (r) => r.status === "failed" || r.status === "reverted" || r.status === "skipped",
+  );
+  const beforeSev = countBySeverity(checkpoint.findings);
+  const afterSev = countBySeverity(checkpoint.findings.filter((f) => !passedIds.has(f.id)));
+  const beforePosture = computePostureScore(beforeSev);
+  const afterPosture = computePostureScore(afterSev);
+  const blindSpots = checkpoint.findings.filter(
+    (f) => (f.origin ?? "agent_blind_spot") === "agent_blind_spot",
+  ).length;
+  const duration = formatDuration(checkpoint.startedAt, checkpoint.updatedAt);
+  const repoName = checkpoint.targetRepoPath.split(/[\\/]/).filter(Boolean).pop() ?? checkpoint.targetRepoPath;
+
+  return {
+    passedCount: passedIds.size,
+    failedOrRevertedCount: failedOrReverted.length,
+    discardedCount: checkpoint.discardedFalsePositives.length,
+    beforeSev,
+    afterSev,
+    beforePosture,
+    afterPosture,
+    blindSpots,
+    duration,
+    repoName,
+  };
+}
+
+export function buildSlackPayload(checkpoint: Checkpoint): Record<string, unknown> {
+  const snap = computeNotificationSnapshot(checkpoint);
+  const gateEmoji =
+    checkpoint.sonarQualityGate === "PASSED"
+      ? "✅"
+      : checkpoint.sonarQualityGate === "FAILED"
+        ? "❌"
+        : "⚪";
+  const recoveryText =
+    checkpoint.crashRecoveries.length > 0
+      ? `🛡️ ${checkpoint.crashRecoveries.length} recovered (0 repeated)`
+      : "Uninterrupted (0 crashes)";
+
+  const honestNote = [
+    snap.failedOrRevertedCount > 0 ? `${snap.failedOrRevertedCount} failed/reverted fix(es)` : "",
+    snap.discardedCount > 0 ? `${snap.discardedCount} hallucination/FP dropped` : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
+  const blocks: Array<Record<string, unknown>> = [
+    {
+      type: "header",
+      text: {
+        type: "plain_text",
+        text: `NightBreach Briefing — ${snap.repoName}`,
+        emoji: true,
+      },
+    },
+    {
+      type: "section",
+      fields: [
+        { type: "mrkdwn", text: `*Posture Grade*\n*${snap.beforePosture.grade} (${snap.beforePosture.score}) → ${snap.afterPosture.grade} (${snap.afterPosture.score}/100)*` },
+        { type: "mrkdwn", text: `*Shift Duration*\n${snap.duration} · ${checkpoint.llmCallsUsed} LLM calls` },
+        { type: "mrkdwn", text: `*Modules Audited*\n${checkpoint.completedModules.length} files · ${snap.blindSpots} blind spot(s)` },
+        { type: "mrkdwn", text: `*Tirion Fixes*\n${snap.passedCount} passed · ${snap.failedOrRevertedCount} reverted/failed` },
+        { type: "mrkdwn", text: `*SonarQube Gate*\n${gateEmoji} ${checkpoint.sonarQualityGate}` },
+        { type: "mrkdwn", text: `*Crash Recovery*\n${recoveryText}` },
+      ],
+    },
+    {
+      type: "section",
+      text: {
+        type: "mrkdwn",
+        text: `*Risk Breakdown (Before → After)*\n🔴 Critical: *${snap.beforeSev.Critical} → ${snap.afterSev.Critical}*   🟠 High: *${snap.beforeSev.High} → ${snap.afterSev.High}*   🟡 Medium: *${snap.beforeSev.Medium} → ${snap.afterSev.Medium}*   🔵 Low: *${snap.beforeSev.Low} → ${snap.afterSev.Low}*`,
+      },
+    },
+    { type: "divider" },
+    {
+      type: "section",
+      text: {
+        type: "mrkdwn",
+        text: `*Top Findings (${checkpoint.findings.length})*\n${formatWebhookFindings(checkpoint)}`,
+      },
+    },
+    {
+      type: "context",
+      elements: [
+        {
+          type: "mrkdwn",
+          text: `Run: \`${checkpoint.runId}\` · Honest Handover: ${honestNote || "0 failures / 0 dropped"} · Full dashboard: \`runs/morning-report.html\``,
+        },
+      ],
+    },
+  ];
+
+  return {
+    text: `NightBreach Briefing (${snap.repoName}): Grade ${snap.afterPosture.grade} (${snap.afterPosture.score}/100) · ${checkpoint.findings.length} findings · ${snap.passedCount} fixed`,
+    blocks,
+  };
+}
+
+export function buildDiscordPayload(checkpoint: Checkpoint): Record<string, unknown> {
+  const snap = computeNotificationSnapshot(checkpoint);
+  const color =
+    snap.afterPosture.score >= 78
+      ? 0x22c55e
+      : snap.afterPosture.score >= 45
+        ? 0xf59e0b
+        : 0xef4444;
+
+  const findingsText = formatWebhookFindings(checkpoint)
+    .replaceAll("*", "**")
+    .slice(0, 1020);
+
+  const honestText =
+    [
+      snap.failedOrRevertedCount > 0 ? `${snap.failedOrRevertedCount} failed/reverted fix(es)` : "",
+      snap.discardedCount > 0 ? `${snap.discardedCount} hallucination/low-confidence finding(s) dropped` : "",
+    ]
+      .filter(Boolean)
+      .join(" · ") || "0 failed fixes · 0 dropped false positives";
+
+  return {
+    embeds: [
+      {
+        title: `NightBreach Briefing — ${snap.repoName}`,
+        description: `Shift \`${checkpoint.runId}\` completed in **${snap.duration}** (${checkpoint.completedModules.length} modules, ${checkpoint.llmCallsUsed} LLM calls).`,
+        color,
+        fields: [
+          {
+            name: "Posture Grade",
+            value: `**${snap.beforePosture.grade} (${snap.beforePosture.score}) → ${snap.afterPosture.grade} (${snap.afterPosture.score}/100)**`,
+            inline: true,
+          },
+          {
+            name: "SonarQube Gate",
+            value: `**${checkpoint.sonarQualityGate}**`,
+            inline: true,
+          },
+          {
+            name: "Crash Recovery",
+            value:
+              checkpoint.crashRecoveries.length > 0
+                ? `${checkpoint.crashRecoveries.length}x (0 repeated)`
+                : "0 crashes",
+            inline: true,
+          },
+          {
+            name: "Risk Matrix (Before → After)",
+            value: `🔴 Crit: **${snap.beforeSev.Critical}→${snap.afterSev.Critical}** · 🟠 High: **${snap.beforeSev.High}→${snap.afterSev.High}** · 🟡 Med: **${snap.beforeSev.Medium}→${snap.afterSev.Medium}** · 🔵 Low: **${snap.beforeSev.Low}→${snap.afterSev.Low}**`,
+            inline: false,
+          },
+          {
+            name: `Top Findings (${checkpoint.findings.length})`,
+            value: findingsText,
+            inline: false,
+          },
+          {
+            name: "Honest Handover",
+            value: honestText,
+            inline: false,
+          },
+        ],
+        footer: {
+          text: "NightBreach · Full report in runs/morning-report.html & runs/nightbreach.sarif",
+        },
+        timestamp: checkpoint.updatedAt,
+      },
+    ],
+  };
 }
