@@ -55,4 +55,36 @@ describe("Morning report generator", () => {
       rmSync(dir, { recursive: true, force: true });
     }
   });
+
+  it("posts formatted payloads to both Discord ({content}) and Slack ({text}) webhooks", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "nightbreach-wh-"));
+    try {
+      const config = loadConfig(
+        {
+          RUNS_DIR: dir,
+          DISCORD_WEBHOOK_URL: "https://discord.com/api/webhooks/123/abc",
+          SLACK_WEBHOOK_URL: "https://hooks.slack.com/services/T00/B00/XYZ",
+        },
+        dir,
+      );
+      const cp = createInitialCheckpoint("./sample-target", "shift-wh");
+      const logger = new ShiftLogger(dir, cp.runId);
+      const sent: Array<{ url: string; body: Record<string, unknown> }> = [];
+
+      const mockFetch = (async (input: string | URL | Request, init?: RequestInit) => {
+        sent.push({
+          url: String(input),
+          body: JSON.parse(String(init?.body ?? "{}")) as Record<string, unknown>,
+        });
+        return new Response(null, { status: 204 });
+      }) as typeof fetch;
+
+      await generateMorningReport({ config, checkpoint: cp, logger, fetchFn: mockFetch });
+      assert.equal(sent.length, 2);
+      assert.ok(typeof sent[0]?.body["content"] === "string");
+      assert.ok(typeof sent[1]?.body["text"] === "string");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
 });

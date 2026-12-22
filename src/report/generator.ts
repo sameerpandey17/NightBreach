@@ -454,22 +454,42 @@ export async function generateMorningReport(options: {
 
   logger.log("reporter", "report.generated", `Wrote ${htmlPath}, ${mdPath}, and ${sarifPath}`);
 
-  if (config.discordWebhookUrl) {
+  const fetchFn = options.fetchFn ?? fetch;
+  const fixedCount = checkpoint.fixResults.filter((r) => r.status === "passed").length;
+  const discordSummary = [
+    `**NightBreach Morning Threat Briefing** (\`${checkpoint.runId}\`)`,
+    `Target: \`${checkpoint.targetRepoPath}\``,
+    `Posture: **${posture.grade} (${posture.score}/100)** | Modules: ${checkpoint.completedModules.length} | Findings: ${checkpoint.findings.length} | Fixed: ${fixedCount} | Recoveries: ${checkpoint.crashRecoveries.length} | SonarQube: ${checkpoint.sonarQualityGate}`,
+  ].join("\n");
+  const slackSummary = [
+    `*NightBreach Morning Threat Briefing* (\`${checkpoint.runId}\`)`,
+    `Target: \`${checkpoint.targetRepoPath}\``,
+    `Posture: *${posture.grade} (${posture.score}/100)* | Modules: ${checkpoint.completedModules.length} | Findings: ${checkpoint.findings.length} | Fixed: ${fixedCount} | Recoveries: ${checkpoint.crashRecoveries.length} | SonarQube: ${checkpoint.sonarQualityGate}`,
+  ].join("\n");
+
+  const webhooks: Array<{ name: string; url: string; body: Record<string, string> }> = [];
+  if (config.discordWebhookUrl.trim()) {
+    webhooks.push({ name: "discord", url: config.discordWebhookUrl.trim(), body: { content: discordSummary } });
+  }
+  if (config.slackWebhookUrl.trim()) {
+    webhooks.push({ name: "slack", url: config.slackWebhookUrl.trim(), body: { text: slackSummary } });
+  }
+
+  for (const wh of webhooks) {
     try {
-      const fetchFn = options.fetchFn ?? fetch;
-      const summary = [
-        `**NightBreach Morning Threat Briefing** (\`${checkpoint.runId}\`)`,
-        `Modules: ${checkpoint.completedModules.length} | Findings: ${checkpoint.findings.length} | Fixed: ${checkpoint.fixResults.filter((r) => r.status === "passed").length} | Recoveries: ${checkpoint.crashRecoveries.length} | SonarQube: ${checkpoint.sonarQualityGate}`,
-      ].join("\n");
-      await fetchFn(config.discordWebhookUrl, {
+      const resp = await fetchFn(wh.url, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ content: summary }),
+        body: JSON.stringify(wh.body),
       });
-      logger.log("reporter", "webhook.sent", "Posted morning summary to webhook");
+      if (!resp.ok) {
+        logger.log("reporter", "webhook.failed", `${wh.name} webhook returned HTTP ${resp.status}`);
+      } else {
+        logger.log("reporter", "webhook.sent", `Posted morning summary to ${wh.name} webhook`);
+      }
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
-      logger.log("reporter", "webhook.failed", `Webhook failed: ${msg}`);
+      logger.log("reporter", "webhook.failed", `${wh.name} webhook failed: ${msg}`);
     }
   }
 
