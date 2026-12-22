@@ -82,7 +82,12 @@ export class GitOps {
       const code = line.slice(0, 2);
       const file = line.slice(3).trim();
       const isDeleted = code.includes("D");
-      const isTest = /(?:^|\/)(?:tests?|__tests__)\/|\.test\.|\.spec\.|test_[^/]+\.py$/i.test(file);
+      const lowerFile = file.toLowerCase();
+      const isTest =
+        /(?:^|\/)(?:tests?|__tests__)\//.test(lowerFile) ||
+        lowerFile.includes(".test.") ||
+        lowerFile.includes(".spec.") ||
+        /(?:^|\/)test_[^/]+\.py$/.test(lowerFile);
       if (isDeleted && isTest) {
         deletedTestFiles.push(file);
       }
@@ -204,7 +209,7 @@ export class GitOps {
       const clean = line.trim().replace(/\\/g, "/");
       if (clean) changed.add(clean);
     }
-    return [...changed].sort();
+    return [...changed].sort((a, b) => a.localeCompare(b));
   }
 
   public pushFixBranch(branchName: string): GitCommandResult {
@@ -246,6 +251,6 @@ export class GitOps {
       }
     }
 
-    return [...changed].sort();
+    return [...changed].sort((a, b) => a.localeCompare(b));
   }
 }

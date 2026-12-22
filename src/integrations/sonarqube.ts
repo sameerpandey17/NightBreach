@@ -53,7 +53,11 @@ export class SonarQubeClient {
     config: Pick<AppConfig, "sonarHostUrl" | "sonarToken" | "sonarProjectKey">,
     options?: { logger?: ShiftLogger; fetchImpl?: SonarFetchLike },
   ) {
-    this.hostUrl = config.sonarHostUrl.replace(/\/+$/, "");
+    let normalizedHost = config.sonarHostUrl.trim();
+    while (normalizedHost.endsWith("/")) {
+      normalizedHost = normalizedHost.slice(0, -1);
+    }
+    this.hostUrl = normalizedHost;
     this.token = config.sonarToken.trim();
     this.projectKey = config.sonarProjectKey.trim();
     this.logger = options?.logger;

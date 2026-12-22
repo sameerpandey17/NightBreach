@@ -97,7 +97,7 @@ const AUTH_SIGNAL_RE =
 const AUTH_FILENAME_RE = /(?:^|\/)(?:auth|login|session|rbac|acl|perm|admin|user|account|billing|invoice)/i;
 
 const INPUT_SINK_RE =
-  /\b(?:execute|executemany|raw|text\(|SELECT\s+.+\s+FROM|INSERT\s+INTO|UPDATE\s+.+\s+SET|DELETE\s+FROM|subprocess|os\.system|os\.popen|eval\(|exec\(|pickle\.loads|yaml\.load|child_process|dangerouslySetInnerHTML|innerHTML|requests\.|httpx\.|urllib|fetch\(|axios\.|open\(|readFile|writeFile|os\.path\.join|path\.join|Template\(|render_template_string)\b/i;
+  /\b(?:execute|executemany|raw|text\(|SELECT\s+\S|INSERT\s+INTO|UPDATE\s+\S|DELETE\s+FROM|subprocess|os\.system|os\.popen|eval\(|exec\(|pickle\.loads|yaml\.load|child_process|dangerouslySetInnerHTML|innerHTML|requests\.|httpx\.|urllib|fetch\(|axios\.|open\(|readFile|writeFile|os\.path\.join|path\.join|Template\(|render_template_string)\b/i;
 
 const CONFIG_POSTURE_RE =
   /\b(?:CORS|allow_origins|allow_credentials|DEBUG|traceback|format_exc|verify\s*=\s*False|rejectUnauthorized|md5|sha1|random\.|timeout|SECRET_KEY|0\.0\.0\.0|ssl|tls|helmet|csrf|cookie|HttpOnly|SameSite)\b/i;

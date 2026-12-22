@@ -15,6 +15,7 @@
     "build": "tsc",
     "typecheck": "tsc --noEmit",
     "test": "node --test dist/tests/*.test.js",
+    "test:coverage": "c8 --reporter=lcov --reporter=text --src=src --all=false node --test dist/tests/*.test.js",
     "verify": "npm run clean && npm run build && npm test",
     "clean": "node -e \"import('node:fs').then(fs=>fs.rmSync('dist',{recursive:true,force:true}))\"",
     "breach": "node dist/src/index.js",
@@ -38,6 +39,7 @@
   },
   "devDependencies": {
     "@types/node": "^22.15.0",
+    "c8": "^12.0.0",
     "typescript": "^5.8.0"
   }
 }

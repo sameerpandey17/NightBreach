@@ -134,9 +134,14 @@ function sanitizeJsonControlChars(jsonStr: string): string {
 
 export function extractJsonPayload(raw: string): string {
   const trimmed = raw.trim();
-  const fenced = /```(?:json)?\s*([\s\S]*?)```/i.exec(trimmed);
-  if (fenced && fenced[1]) {
-    return fenced[1].trim();
+  const fenceStart = trimmed.indexOf("```");
+  if (fenceStart >= 0) {
+    const afterStart = trimmed.indexOf("\n", fenceStart + 3);
+    const bodyStart = afterStart >= 0 ? afterStart + 1 : fenceStart + 3;
+    const fenceEnd = trimmed.indexOf("```", bodyStart);
+    if (fenceEnd > bodyStart) {
+      return trimmed.slice(bodyStart, fenceEnd).trim();
+    }
   }
 
   const firstBrace = trimmed.indexOf("{");

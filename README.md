@@ -2,12 +2,14 @@
 
 **Before someone else hacks you, hack yourself — on every commit, every PR, and every night.**
 
+[![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=sameerpandey17_NightBreach&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=sameerpandey17_NightBreach)
 ![Node.js >=22.18](https://img.shields.io/badge/node-%3E%3D22.18-brightgreen)
 ![TypeScript](https://img.shields.io/badge/TypeScript-ESM-3178C6)
 ![Omega](https://img.shields.io/badge/Orchestrator-Future%20AGI%20Omega-7C3AED)
 ![Tirion](https://img.shields.io/badge/Remediation-Tirion%20CLI-0EA5E9)
-![SonarQube Cloud](https://img.shields.io/badge/Quality%20Gate-SonarQube%20Cloud-4E9BCD)
 ![License: MIT](https://img.shields.io/badge/License-MIT-yellow)
+
+> **Judges & Reviewers:** See **[JUDGES.md](JUDGES.md)** for a 60-second offline verification path, live [SonarCloud Quality Gate](https://sonarcloud.io/summary/new_code?id=sameerpandey17_NightBreach), and Pull-the-Plug test commands.
 
 NightBreach is an autonomous, crash-safe **Red-Team code-auditing and defensive-remediation crew** built with **Tirion**, orchestrated on **Future AGI Omega** (`@future-agi/omega-core`), and gated by **SonarQube Cloud** + native test suites across **Python, TypeScript/JavaScript, Go, Java, and Rust**.
 
@@ -29,7 +31,7 @@ npm run breach -- night --full
 ```
 
 **What you get:**
-- **`runs/morning-report.html`** — Dark-mode interactive dashboard with Before → After Posture Grade (`A–F`), filterable Threat Dossiers, verbatim code evidence, PoCs, and collapsible Tirion patch diffs.
+- **`runs/morning-report.html`** — Clean, self-contained executive SaaS report studio with Before → After Posture Grade (`A–F`), Dual-Series Risk Exposure chart, filterable Threat Dossiers, verbatim code evidence, PoCs, and collapsible Tirion patch diffs.
 - **`runs/morning-report.md`** — Crisp executive Markdown summary.
 - **`runs/nightbreach.sarif`** — Industry-standard **SARIF 2.1.0** for VS Code & GitHub Security.
 
@@ -64,6 +66,16 @@ npm run breach -- night --open-prs
 - **Zero wasted work across nights:** At the end of each patrol, NightBreach saves the repo's `HEAD` commit in `state/patrol-cursor.json`. Tomorrow night it diffs **`yesterday's commit → today's HEAD`**, automatically includes **1-hop affected importers**, and audits only what changed (if nothing changed, it finishes in `<1s` with `0` LLM calls).
 - **Pull-the-Plug crash safety:** `state/checkpoint.json` is saved atomically after every phase, module, and fix. If your machine restarts or you hit `Ctrl+C`, running the command again resumes cleanly with **0 repeated work**.
 - **Morning delivery:** Sends a rich **Slack Block Kit** card and/or **Discord Rich Embed** straight to your team channel, plus optional idempotent **Draft PRs** (capped by `MAX_PRS_PER_SHIFT`) for fixes that passed every gate.
+
+---
+
+## Why NightBreach? (Offline Cost Advantage, Model Scaling & Blind-Spot Delta)
+
+Enterprise autonomous security tools (XBOW, OpenAI Codex Security, Snyk/Semgrep enterprise tiers) are priced for Fortune 500 budgets and require shipping source code to closed clouds. NightBreach is built for real engineering teams and solo builders who want **high-trust overnight security at a fraction of the cost**:
+
+- **Offline / Local Models via Tirion + Ollama (Cost Over Speed):** Overnight shifts don't need 2-second latency — they need **near-zero cost**. Because **Tirion** and **Omega** both support offline local models (`Ollama` / `LM Studio`) alongside free cloud tiers, teams can run continuous nightly audits and sandboxed fixes at **`$0` API spend**, while our 0-token pre-scanner and smart router skip boilerplate files completely.
+- **Accuracy Skyrockets with Smarter Models (Zero Code Changes):** NightBreach separates *orchestration & verification* from the underlying model. Start free on a local 7B model or `google:gemini-2.5-flash` to validate workflows, then swap one `.env` line (`PRIMARY_MODEL`) to a frontier model (e.g., Gemini 2.5 Pro, Claude, or a larger local coder model) — detection depth and exploit reasoning scale immediately while the **0-token disk grounding verifier** keeps hallucinations at zero.
+- **Blind-Spot Delta vs. SonarQube (Complement, Don't Compete):** Every finding is classified as `sonar_and_agent` (corroborated), `agent_blind_spot` (logic/auth/DoS issues static analysis missed), or `sonar_only`. SonarQube Cloud remains the non-negotiable Quality Gate for every Tirion patch — NightBreach measures and closes what static rules alone miss.
 
 ---
 
