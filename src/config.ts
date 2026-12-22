@@ -85,5 +85,18 @@ export function loadConfig(envOverride?: NodeJS.ProcessEnv, cwd: string = proces
     maxPrsPerShift: source["MAX_PRS_PER_SHIFT"] ?? 3,
   });
 
+  // Hydrate LLM provider API keys from .env into process.env so Omega's runAgent finds them.
+  if (!envOverride) {
+    if (parsed.googleApiKey && !process.env["GOOGLE_API_KEY"]) {
+      process.env["GOOGLE_API_KEY"] = parsed.googleApiKey;
+    }
+    if (parsed.groqApiKey && !process.env["GROQ_API_KEY"]) {
+      process.env["GROQ_API_KEY"] = parsed.groqApiKey;
+    }
+    if (parsed.openRouterApiKey && !process.env["OPENROUTER_API_KEY"]) {
+      process.env["OPENROUTER_API_KEY"] = parsed.openRouterApiKey;
+    }
+  }
+
   return parsed;
 }
