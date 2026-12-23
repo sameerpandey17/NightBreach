@@ -1,6 +1,7 @@
 # Dependencies & Build
 node_modules/
 dist/
+dist-test/
 coverage/
 *.tsbuildinfo
 
@@ -9,17 +10,31 @@ coverage/
 .env.local
 .env.*.local
 
-# Temporary / Runtime State Artifacts (root only — do NOT ignore src/state/)
+# Runtime state (root only — do NOT ignore src/state/)
 /state/
 /state-*/
 
-# Local demo video clips & media exports
+# Throwaway demo / scratch runs (keep runs/, runs-pygoat/, runs-dvga/ as judged evidence)
+/runs-demo/
+/scratch/
+
+# Local media & video production
 /assets/
+*.mp4
+*.mov
+
+# Local agent / tool workspaces
+.agents/
+.tirion/
+.hiring-panel/
+.court/
+
+# Internal planning notes (not part of the product)
+docs/PLAN.md
+docs/DEMO_SCRIPT.md
 
 # OS / Editor
 .DS_Store
 Thumbs.db
 .vscode/
 .idea/
-
-# Note: Keep runs/ tracked if committing your 6-hour log & morning report for judging!

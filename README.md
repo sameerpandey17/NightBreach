@@ -156,7 +156,7 @@ npm run verify
 │   └── report/                  # Clean light-mode SaaS HTML/MD report, SARIF 2.1.0, Slack Block Kit & Discord Embeds
 ├── tests/                       # 36 unit tests across 14 suites (zero live API calls, 83%+ coverage)
 ├── examples/sample-target/      # Built-in vulnerable demo target + pytest suite
-├── docs/                        # RESEARCH.md (bug-bounty & AI-code research) and PLAN.md
+├── docs/                        # RESEARCH.md (peer-reviewed papers & bug-bounty research)
 ├── AGENTS.md                    # Full multi-agent roster, routing rules & guardrails
 └── .github/workflows/           # SonarQube Cloud Quality Gate & PR SARIF review workflows
 ```
@@ -172,6 +172,7 @@ NightBreach's anti-hallucination and precision architecture directly builds on p
 - **IRIS: LLM-Assisted Static Analysis** — Li, Dutta, Naik (**ICLR 2025**): guided our neuro-symbolic fusion of SonarQube Cloud with LLM contextual triage and blind-spot tagging.
 - **AI-Generated Code Security** — Perry, Srivastava, Kumar, Boneh, Stanford University (**ACM CCS 2023**, [arXiv:2211.03622](https://arxiv.org/abs/2211.03622)): shaped our Red-Team playbooks for fail-open auth, fallback secrets, and JWT confusion.
 - **Self-Consistency** (Wang et al., [arXiv:2203.11171](https://arxiv.org/abs/2203.11171)) & **Self-Refine** (Madaan et al., [arXiv:2303.17651](https://arxiv.org/abs/2303.17651)): applied in multi-agent corroboration and test-feedback remediation retries.
+- **Multiagent Debate** (Du et al., MIT / Google Brain, **ICML 2024**, [arXiv:2305.14325](https://arxiv.org/abs/2305.14325)) & **LLM-as-a-Judge** (Zheng et al., UC Berkeley, **NeurIPS 2023**, [arXiv:2306.05685](https://arxiv.org/abs/2306.05685)): power our Adversarial Security Council (`src/agents/council.ts` — Prosecutor + Defense + 3 independent blind Judges).
 
 ---
 
