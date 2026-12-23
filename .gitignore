@@ -11,6 +11,7 @@ coverage/
 
 # Temporary / Runtime State Artifacts (root only — do NOT ignore src/state/)
 /state/
+/state-*/
 
 # Local demo video clips & media exports
 /assets/

@@ -9,7 +9,7 @@
 ![Tirion](https://img.shields.io/badge/Remediation-Tirion%20CLI-0EA5E9)
 ![License: MIT](https://img.shields.io/badge/License-MIT-yellow)
 
-> **Judges & Reviewers:** See **[JUDGES.md](JUDGES.md)** for a 60-second offline verification path, live [SonarCloud Quality Gate](https://sonarcloud.io/summary/new_code?id=sameerpandey17_NightBreach), and Pull-the-Plug test commands.
+> **Judges & Reviewers:** See **[JUDGES.md](JUDGES.md)** for a 60-second offline verification path (`37/37` tests, `81.78%` coverage), live [SonarCloud Quality Gate](https://sonarcloud.io/summary/new_code?id=sameerpandey17_NightBreach), and verified multi-repo runs (`othor-ai` `6h 30m` · `pygoat` `3h 41m` with live Security Council · `dvga` `2h 45m+`).
 
 NightBreach is an autonomous, crash-safe **Red-Team code-auditing and defensive-remediation crew** built with **Tirion**, orchestrated on **Future AGI Omega** (`@future-agi/omega-core`), and gated by **SonarQube Cloud** + native test suites across **Python, TypeScript/JavaScript, Go, Java, and Rust**.
 
@@ -31,7 +31,7 @@ npm run breach -- night --full
 ```
 
 **What you get:**
-- **`runs/morning-report.html`** — Clean, self-contained executive SaaS report studio with Before → After Posture Grade (`A–F`), Dual-Series Risk Exposure chart, filterable Threat Dossiers, verbatim code evidence, PoCs, and collapsible Tirion patch diffs.
+- **`runs/morning-report.html`** — Clean, minimalist single-column white executive report (zero clutter, print/PDF ready) with Posture Grade (`A–F`), filterable Findings (**What's wrong**, **How to fix**, `file:line`), code snippets, collapsible PoCs & Tirion patch diffs, Risk Summary table, and Honest Handover.
 - **`runs/morning-report.md`** — Crisp executive Markdown summary.
 - **`runs/nightbreach.sarif`** — Industry-standard **SARIF 2.1.0** for VS Code & GitHub Security.
 
@@ -91,6 +91,7 @@ flowchart LR
 ```
 
 - **Polyglot Architecture Mapping:** Detects **Python** (FastAPI, Flask, Django), **TypeScript/JS** (Express, Fastify, NestJS, Next.js), **Go** (Gin, Echo, `net/http`), **Java** (Spring Boot), and **Rust** (Actix-web, Axum), plus global auth middlewares and native test runners (`pytest`, `npm test`, `go test`, `mvn test`, `cargo test`).
+- **Adversarial Security Council (`src/agents/council.ts`, `ENABLE_COUNCIL=true`):** Every surviving candidate finding goes on trial before **2 lawyers** (`council-prosecutor` + `council-defense`) and **3 independent blind Judges** (`judge-exploitability`, `judge-architecture`, `judge-skeptic`). Only `≥ 2/3 KEEP` enters the report; `DROP` verdicts log exact vote tallies in Honest Handover. On `OWASP PyGoat`, the Council filtered **`23 / 30` (`77%`)** borderline findings live.
 - **Hybrid Code-Graph + BM25 Code-RAG (`src/integrations/code-rag.ts`):** Indexes symbols, CLI vs. HTTP entrypoints, cross-file callers, and security controls (`tenant_scope`/RLS, AEAD `aad=`, connect-time SSRF guards) at `0` LLM tokens during Intake — injecting verified cross-file context into every auditor prompt to eliminate chunk-isolation false positives without heavy frameworks like LangChain/LangGraph.
 - **0-Token Deterministic Pre-Scanner:** Catches leaked AWS/GitHub/Google/Stripe keys, PEM private keys, DB credential URIs, AI-generated hardcoded fallback secrets (`os.getenv("SECRET", "default")`), and insecure manifest dependencies before spending a single LLM token.
 - **Smart Token-Aware Routing:** Skips test fixtures and boilerplate at `0` tokens and dispatches only the specialist Red-Team agents needed per file — while never skipping high-risk API/route or config files.

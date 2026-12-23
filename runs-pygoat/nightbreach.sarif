@@ -1,0 +1,3035 @@
+{
+  "$schema": "https://raw.githubusercontent.com/oasis-tcs/sarif-spec/main/sarif-2.1/schema/sarif-schema-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "NightBreach",
+          "version": "0.2.0",
+          "informationUri": "https://github.com/nightbreach/nightbreach",
+          "rules": [
+            {
+              "id": "CWE-94",
+              "name": "Arbitrary Code Execution",
+              "shortDescription": {
+                "text": "Arbitrary Code Execution"
+              },
+              "fullDescription": {
+                "text": "Step-by-step exploit narrative: attacker entry point -> flaw -> impact\n1. Attacker visits the /lab2 route.\n2. Attacker submits a malicious Python expression like '__import__(\"os\").system(\"rm -rf /\")' in the 'val' form field.\n3. The eval function executes the malicious code, potentially leading to complete server compromise."
+              },
+              "help": {
+                "text": "Avoid using eval() and use safer alternatives like ast.literal_eval or a whitelist of allowed operations.\n\nRemediation Plan:\n1) Replace eval() with a safer method or remove the functionality.\n2) Add pytest regression test verifying the PoC is blocked."
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "critical",
+                  "CWE-94",
+                  "A07:2021-Security_Misconfiguration",
+                  "agent_blind_spot"
+                ],
+                "security-severity": "10"
+              }
+            },
+            {
+              "id": "CWE-502",
+              "name": "Insecure Deserialization",
+              "shortDescription": {
+                "text": "Insecure Deserialization"
+              },
+              "fullDescription": {
+                "text": "Step-by-step exploit narrative: attacker crafts a malicious serialized object that sets is_admin=True -> sends it via POST to /deserialize -> server deserializes and grants admin access to the attacker."
+              },
+              "help": {
+                "text": "Use a safe serialization format like JSON instead of pickle, or implement strong integrity checks and encryption for serialized data.\n\nRemediation Plan:\n1) Replace pickle with a safer serialization format like JSON; 2) Implement pytest test to verify that malicious pickle data is rejected and does not lead to unauthorized access."
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "critical",
+                  "CWE-502",
+                  "A08:2021-Insecure Deserialization",
+                  "agent_blind_spot"
+                ],
+                "security-severity": "9.8"
+              }
+            },
+            {
+              "id": "CWE-16",
+              "name": "Security Misconfiguration",
+              "shortDescription": {
+                "text": "Security Misconfiguration"
+              },
+              "fullDescription": {
+                "text": "An attacker can enable the Flask debugger by accessing the application running in debug mode, which can lead to a full compromise of the server through the debugger interface."
+              },
+              "help": {
+                "text": "Disable debug mode in production by setting `debug=False`.\n\nRemediation Plan:\n1) Change `app.run(host='0.0.0.0', port=8080, debug=True)` to `app.run(host='0.0.0.0', port=8080, debug=False)`;\n2) Add pytest test case to verify debug mode is disabled."
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "high",
+                  "CWE-16",
+                  "A05:2021-Security Misconfiguration",
+                  "agent_blind_spot"
+                ],
+                "security-severity": "7"
+              }
+            },
+            {
+              "id": "CWE-200",
+              "name": "Security Misconfiguration",
+              "shortDescription": {
+                "text": "Security Misconfiguration"
+              },
+              "fullDescription": {
+                "text": "Step-by-step exploit narrative: attacker sends requests to the service on any network interface -> server processes requests from unauthorized sources -> attacker can exploit other vulnerabilities due to lack of network restriction."
+              },
+              "help": {
+                "text": "Bind the server to localhost (127.0.0.1) in development and use a proper reverse proxy like Nginx in production.\n\nRemediation Plan:\n1) Change host to '127.0.0.1' in development; 2) Write a pytest test that attempts to connect to the server on '0.0.0.0' and verifies it is rejected."
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "high",
+                  "CWE-200",
+                  "A05:2021-Security Misconfiguration",
+                  "agent_blind_spot"
+                ],
+                "security-severity": "7.1"
+              }
+            },
+            {
+              "id": "CWE-287",
+              "name": "Token, JWT & Session Flaws",
+              "shortDescription": {
+                "text": "Token, JWT & Session Flaws"
+              },
+              "fullDescription": {
+                "text": "An attacker can exploit the hardcoded secret keys and debug mode to gain unauthorized access to the application and potentially the database."
+              },
+              "help": {
+                "text": "Remove hardcoded secret keys and set them via environment variables. Disable debug mode in production.\n\nRemediation Plan:\n1) Replace hardcoded secrets with environment variables (e.g., os.getenv('SECRET_KEY')).\n2) Set DEBUG to False in production environments.\n3) Add pytest test to verify that secrets are not exposed in responses."
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "high",
+                  "CWE-287",
+                  "API2",
+                  "agent_blind_spot"
+                ],
+                "security-severity": "7.5"
+              }
+            },
+            {
+              "id": "CWE-942",
+              "name": "Security Misconfiguration",
+              "shortDescription": {
+                "text": "Security Misconfiguration"
+              },
+              "fullDescription": {
+                "text": "Step-by-step exploit narrative: attacker triggers a 404 -> debug mode enabled -> full traceback and application configuration are exposed"
+              },
+              "help": {
+                "text": "Disable debug mode in production by setting app.debug = False\n\nRemediation Plan:\n1) Change app.debug = False; 2) Exact pytest regression test verifying the PoC is blocked by ensuring no sensitive data in response on 404"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "high",
+                  "CWE-942",
+                  "A05:2021-Security Misconfiguration",
+                  "agent_blind_spot"
+                ],
+                "security-severity": "7.5"
+              }
+            },
+            {
+              "id": "CWE-489",
+              "name": "Security Misconfiguration",
+              "shortDescription": {
+                "text": "Security Misconfiguration"
+              },
+              "fullDescription": {
+                "text": "Step-by-step exploit narrative: attacker gains access to the debug interface -> can execute arbitrary code, inspect server state, or modify application behavior"
+              },
+              "help": {
+                "text": "Disable debug mode in production by setting debug=False.\n\nRemediation Plan:\n1) Change debug=False in app.run();\n2) Exact pytest regression test verifying the PoC is blocked"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "high",
+                  "CWE-489",
+                  "A05:2021-Security Misconfiguration",
+                  "agent_blind_spot"
+                ],
+                "security-severity": "7"
+              }
+            },
+            {
+              "id": "CWE-862",
+              "name": "Missing AuthN/RBAC",
+              "shortDescription": {
+                "text": "Missing AuthN/RBAC"
+              },
+              "fullDescription": {
+                "text": "Step-by-step exploit narrative: attacker attempts to access the admin interface without proper authentication."
+              },
+              "help": {
+                "text": "Ensure that the admin interface is protected by proper authentication and role-based access control.\n\nRemediation Plan:\n1) Verify that the admin interface is protected by Django's built-in auth mechanisms.\n2) Add pytest tests to verify unauthorized access is blocked."
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "high",
+                  "CWE-862",
+                  "A01:2021-Broken Access Control",
+                  "agent_blind_spot"
+                ],
+                "security-severity": "7.5"
+              }
+            },
+            {
+              "id": "CWE-312",
+              "name": "Sensitive Data Exposure",
+              "shortDescription": {
+                "text": "Sensitive Data Exposure"
+              },
+              "fullDescription": {
+                "text": "Step-by-step exploit narrative: attacker entry point -> flaw -> impact\n1. The authenticated attacker sends a GET request to /api_data_view/.\n2. The server returns the user's sensitive data, including credit card number, SSN, and API key.\n3. The attacker retrieves sensitive information about the user."
+              },
+              "help": {
+                "text": "Mask sensitive data before sending it in the response.\n\nRemediation Plan:\n1) Mask sensitive data in the response:\ndata = {\n    \"username\": request.user.username,\n    \"credit_card\": mask_credit_card(user_data.credit_card),\n    \"ssn\": mask_ssn(user_data.ssn),\n    \"api_key\": \"REDACTED\",\n}\n2) Exact pytest regression test verifying the PoC is blocked:\ndef test_api_data_view_masked_data(client, user):\n    client.force_login(user)\n    response = client.get('/api_data_view/')\n    assert response.status_code == 200\n    assert '411111' not in response.json()['credit_card']\n    assert '123456' not in response.json()['ssn']\n    assert 'REDACTED' == response.json()['api_key']"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "high",
+                  "CWE-312",
+                  "A03:2021-Sensitive Data Exposure",
+                  "agent_blind_spot"
+                ],
+                "security-severity": "7.5"
+              }
+            },
+            {
+              "id": "CWE-22",
+              "name": "Directory Traversal",
+              "shortDescription": {
+                "text": "Directory Traversal"
+              },
+              "fullDescription": {
+                "text": "Step-by-step exploit narrative: attacker crafts a POST request with a malicious 'blog' parameter containing a path traversal payload -> server joins the base directory with the malicious path -> server reads and returns the content of an unintended file"
+              },
+              "help": {
+                "text": "Sanitize and validate the 'blog' parameter to prevent directory traversal attacks by using a whitelist of allowed files or using os.path.abspath and checking if the resolved path is within a safe directory.\n\nRemediation Plan:\n1) Update lab1 function to sanitize the 'blog' parameter; 2) Add a pytest regression test to verify the PoC is blocked"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "high",
+                  "CWE-22",
+                  "A05:2021-Security Misconfiguration",
+                  "agent_blind_spot"
+                ],
+                "security-severity": "7.5"
+              }
+            },
+            {
+              "id": "CWE-611",
+              "name": "XML External Entity (XXE) Injection",
+              "shortDescription": {
+                "text": "XML External Entity (XXE) Injection"
+              },
+              "fullDescription": {
+                "text": "Step-by-step exploit narrative: attacker crafts an XML payload with external entity references -> submits it via POST to /parse endpoint -> parser processes the XML and makes external requests or leaks sensitive data"
+              },
+              "help": {
+                "text": "Disable external general entities by setting parser.setFeature(feature_external_ges, False)\n\nRemediation Plan:\n1) Change line 58 to parser.setFeature(feature_external_ges, False);\n2) Add pytest regression test verifying the PoC is blocked"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "high",
+                  "CWE-611",
+                  "A07:2021-XML External Entities (XXE)",
+                  "agent_blind_spot"
+                ],
+                "security-severity": "7.5"
+              }
+            },
+            {
+              "id": "CWE-918",
+              "name": "SSRF",
+              "shortDescription": {
+                "text": "SSRF"
+              },
+              "fullDescription": {
+                "text": "Attacker crafts a malicious POST request to /lab1 with a file parameter pointing to a system file (e.g., /etc/passwd) -> The code directly constructs the file path and reads it -> Attacker retrieves sensitive system information."
+              },
+              "help": {
+                "text": "Sanitize and validate the file input to prevent directory traversal and SSRF attacks.\n\nRemediation Plan:\n1) Add input validation to sanitize the file parameter;\n2) Add pytest regression test to verify that malicious inputs are blocked."
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "high",
+                  "CWE-918",
+                  "A07:2021-Security Misconfiguration",
+                  "agent_blind_spot"
+                ],
+                "security-severity": "7.5"
+              }
+            },
+            {
+              "id": "CWE-639",
+              "name": "Horizontal IDOR / BOLA (CWE-639 / OWASP A01)",
+              "shortDescription": {
+                "text": "Horizontal IDOR / BOLA (CWE-639 / OWASP A01)"
+              },
+              "fullDescription": {
+                "text": "Attacker logs in as a non-admin user, then requests details of any project by changing the project_id in the URL. Since there are no checks on whether the user is authorized to view the project details, the attacker can access sensitive information."
+              },
+              "help": {
+                "text": "Add role-based access control to ensure that users can only view projects they are authorized to access."
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "high",
+                  "CWE-639",
+                  "A01:2021-Broken Access Control",
+                  "agent_blind_spot"
+                ],
+                "security-severity": "7.5"
+              }
+            },
+            {
+              "id": "CWE-347",
+              "name": "Token, JWT & Session Flaws",
+              "shortDescription": {
+                "text": "Token, JWT & Session Flaws"
+              },
+              "fullDescription": {
+                "text": "Attacker crafts a session_id cookie with a valid username and role of 'admin' to gain unauthorized access to admin functionalities."
+              },
+              "help": {
+                "text": "Use signed cookies or tokens (e.g., JWT) to ensure session data integrity and authenticity.\n\nRemediation Plan:\n1) Replace manual session management with a secure token mechanism like Flask-JWT-Extended or its equivalent.\n2) Add pytest test case verifying that unauthorized session_id manipulations result in 401/403 errors."
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "high",
+                  "CWE-347",
+                  "A01:2021-Broken Access Control",
+                  "agent_blind_spot"
+                ],
+                "security-severity": "6.5"
+              }
+            },
+            {
+              "id": "CWE-306",
+              "name": "Vertical Privilege Escalation & Missing AuthN/RBAC",
+              "shortDescription": {
+                "text": "Vertical Privilege Escalation & Missing AuthN/RBAC"
+              },
+              "fullDescription": {
+                "text": "An attacker can attempt to brute-force usernames by monitoring the response for 'Invalid credentials' vs. no response for valid credentials, leading to potential privilege escalation if they guess a valid username and password combination."
+              },
+              "help": {
+                "text": "Implement proper authentication checks, rate limiting, and logging to prevent brute-force attacks.\n\nRemediation Plan:\n1) Add rate limiting to the login function.\n2) Log successful and failed login attempts with proper security measures.\n3) Add pytest regression tests to verify the login function's behavior with both valid and invalid credentials."
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "high",
+                  "CWE-306",
+                  "A05:2021-Security Misconfiguration",
+                  "agent_blind_spot"
+                ],
+                "security-severity": "7.2"
+              }
+            },
+            {
+              "id": "CWE-327",
+              "name": "Cryptographic Weaknesses",
+              "shortDescription": {
+                "text": "Cryptographic Weaknesses"
+              },
+              "fullDescription": {
+                "text": "Step-by-step exploit narrative: attacker intercepts MD5 hashed password -> cracks hash using rainbow table -> logs in as victim"
+              },
+              "help": {
+                "text": "Replace MD5 with a more secure hashing algorithm like bcrypt or argon2.\n\nRemediation Plan:\n1) Replace `hashlib.md5(password.encode()).hexdigest()` with `bcrypt.hashpw(password.encode(), bcrypt.gensalt())` and update password storage to use bcrypt hashes.\n2) def test_md5_hashing_vulnerability_fixed(client):\n    response = client.post('/lab1', data={'username': 'user1', 'password': 'abc123'})\n    assert 'success=False' in response.data"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "high",
+                  "CWE-327",
+                  "A02:2021-Cryptographic Failures",
+                  "agent_blind_spot"
+                ],
+                "security-severity": "6.5"
+              }
+            },
+            {
+              "id": "CWE-798",
+              "name": "Hardcoded Credentials",
+              "shortDescription": {
+                "text": "Hardcoded Credentials"
+              },
+              "fullDescription": {
+                "text": "Step-by-step exploit narrative: attacker gains access to the source code -> discovers hardcoded credentials -> uses credentials to gain unauthorized access"
+              },
+              "help": {
+                "text": "Remove hardcoded credentials and use environment variables or a secure vault for sensitive information.\n\nRemediation Plan:\n1) Remove hardcoded credentials and use environment variables or a secure vault; 2) Create a pytest regression test that verifies no hardcoded credentials are present in the codebase."
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "high",
+                  "CWE-798",
+                  "A02:2021-Cryptographic Failures",
+                  "agent_blind_spot"
+                ],
+                "security-severity": "7.5"
+              }
+            },
+            {
+              "id": "CWE-338",
+              "name": "Cryptographic Weaknesses",
+              "shortDescription": {
+                "text": "Cryptographic Weaknesses"
+              },
+              "fullDescription": {
+                "text": "Step-by-step exploit narrative: attacker can predict or brute-force the token generated by gentckt() due to the use of random.choices instead of secrets.token_urlsafe."
+              },
+              "help": {
+                "text": "Use secrets.token_urlsafe() for generating tokens instead of random.choices.\n\nRemediation Plan:\n1) Replace random.choices with secrets.token_urlsafe in gentckt(); 2) Add a pytest regression test that verifies the output of gentckt() is not predictable."
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "high",
+                  "CWE-338",
+                  "A02:2021-Cryptographic Failures",
+                  "agent_blind_spot"
+                ],
+                "security-severity": "7.1"
+              }
+            },
+            {
+              "id": "CWE-78",
+              "name": "OS Command Injection",
+              "shortDescription": {
+                "text": "OS Command Injection"
+              },
+              "fullDescription": {
+                "text": "Step-by-step exploit narrative: attacker modifies platform.system to return a non-Windows value and which(\"pip3\") to return a malicious command -> flaw -> malicious command execution"
+              },
+              "help": {
+                "text": "Use a safer method to determine pip version and ensure shell=False in subprocess calls.\n\nRemediation Plan:\n1) Replace platform.system with platform.system() to correctly call the method; 2) Use a predefined list of safe commands for pip; 3) Add a pytest regression test verifying the PoC is blocked"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "high",
+                  "CWE-78",
+                  "A04:2021-Injection",
+                  "agent_blind_spot"
+                ],
+                "security-severity": "7.5"
+              }
+            },
+            {
+              "id": "CWE-79",
+              "name": "Reflected XSS",
+              "shortDescription": {
+                "text": "Reflected XSS"
+              },
+              "fullDescription": {
+                "text": "An attacker can inject malicious scripts via the 'q' query parameter in /lab1, which are then reflected back to the user without proper escaping."
+              },
+              "help": {
+                "text": "Escape user inputs before rendering them in templates using Flask's `escape` function or Jinja2's autoescape feature.\n\nRemediation Plan:\n1) Use `from flask import escape` and modify line 55 to `return render_template('lab1.html', query=escape(q))`\n2) Add a pytest test case to verify that scripts are escaped: `assert '<script>alert(1)</script>' not in resp.data.decode()`"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "high",
+                  "CWE-79",
+                  "A07:2021-XSS",
+                  "agent_blind_spot"
+                ],
+                "security-severity": "6.1"
+              }
+            },
+            {
+              "id": "CWE-915",
+              "name": "Business-Logic Blind Spots",
+              "shortDescription": {
+                "text": "Business-Logic Blind Spots"
+              },
+              "fullDescription": {
+                "text": "An attacker can exploit the 404 error handler to obtain sensitive configuration data and a flag."
+              },
+              "help": {
+                "text": "Do not expose sensitive configuration data in error responses. Log errors securely without sensitive information.\n\nRemediation Plan:\n1) Modify the error handler to not include app.config or SENSITIVE_DATA in responses.\n2) Add pytest test to verify that sensitive data is not exposed in 404 responses."
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "medium",
+                  "CWE-915",
+                  "API3",
+                  "agent_blind_spot"
+                ],
+                "security-severity": "5.5"
+              }
+            },
+            {
+              "id": "CWE-209",
+              "name": "Information & Error Oracle Leakage",
+              "shortDescription": {
+                "text": "Information & Error Oracle Leakage"
+              },
+              "fullDescription": {
+                "text": "Step-by-step exploit narrative: attacker triggers a 404 -> debug mode enabled -> full traceback and sensitive application configuration are exposed"
+              },
+              "help": {
+                "text": "Remove sensitive data from error handlers and disable debug mode in production\n\nRemediation Plan:\n1) Remove sensitive data from the error handler; 2) Exact pytest regression test verifying the PoC is blocked by ensuring no sensitive data in response on 404"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "medium",
+                  "CWE-209",
+                  "A05:2021-Security Misconfiguration",
+                  "agent_blind_spot"
+                ],
+                "security-severity": "5.5"
+              }
+            },
+            {
+              "id": "CWE-928",
+              "name": "Security Misconfiguration",
+              "shortDescription": {
+                "text": "Security Misconfiguration"
+              },
+              "fullDescription": {
+                "text": "Step-by-step exploit narrative: attacker obtains token with weak secret -> uses token to gain unauthorized access"
+              },
+              "help": {
+                "text": "Use a strong, unique secret key for JWT signing\n\nRemediation Plan:\n1) Use a strong, unique secret key; 2) Exact pytest regression test verifying the PoC is blocked by ensuring only valid tokens are accepted"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "medium",
+                  "CWE-928",
+                  "A05:2021-Security Misconfiguration",
+                  "agent_blind_spot"
+                ],
+                "security-severity": "5.3"
+              }
+            },
+            {
+              "id": "CWE-285",
+              "name": "Security Misconfiguration",
+              "shortDescription": {
+                "text": "Security Misconfiguration"
+              },
+              "fullDescription": {
+                "text": "Step-by-step exploit narrative: attacker escalates privileges to manager or admin -> gains access to sensitive team member information"
+              },
+              "help": {
+                "text": "Implement proper role-based access control (RBAC) and ensure sensitive data is not exposed to unauthorized roles.\n\nRemediation Plan:\n1) Review and enforce proper RBAC; 2) pytest -s -v test_app.py::test_role_based_access"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "medium",
+                  "CWE-285",
+                  "A05:2021-Security Misconfiguration",
+                  "agent_blind_spot"
+                ],
+                "security-severity": "6"
+              }
+            },
+            {
+              "id": "CWE-257",
+              "name": "Insecure Password Storage",
+              "shortDescription": {
+                "text": "Insecure Password Storage"
+              },
+              "fullDescription": {
+                "text": "Step-by-step exploit narrative: attacker gains access to the database -> discovers hashed passwords -> attempts to crack the hashes -> gains unauthorized access"
+              },
+              "help": {
+                "text": "Store passwords using a strong, one-way hashing algorithm with a unique salt for each password, such as bcrypt.\n\nRemediation Plan:\n1) Update the database schema to use a hashed password field with bcrypt or another secure hashing algorithm; 2) Create a pytest regression test that verifies the password storage mechanism is using a secure hash and salt."
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "medium",
+                  "CWE-257",
+                  "A02:2021-Cryptographic Failures",
+                  "agent_blind_spot"
+                ],
+                "security-severity": "6.5"
+              }
+            },
+            {
+              "id": "CWE-640",
+              "name": "Insecure Access Control",
+              "shortDescription": {
+                "text": "Insecure Access Control"
+              },
+              "fullDescription": {
+                "text": "Step-by-step exploit narrative: attacker spoofs their IP address as 127.0.0.1 via the X-Forwarded-For header -> server grants access to the internal endpoint"
+              },
+              "help": {
+                "text": "Implement a more robust IP validation mechanism that checks against a list of trusted IP addresses and does not rely solely on the X-Forwarded-For header, which can be spoofed.\n\nRemediation Plan:\n1) Update get_client_ip function to validate IP addresses more securely; 2) Add a pytest regression test to verify the PoC is blocked"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "medium",
+                  "CWE-640",
+                  "A01:2021-Broken Access Control",
+                  "agent_blind_spot"
+                ],
+                "security-severity": "4.3"
+              }
+            },
+            {
+              "id": "CWE-400",
+              "name": "Security Misconfiguration",
+              "shortDescription": {
+                "text": "Security Misconfiguration"
+              },
+              "fullDescription": {
+                "text": "The `error` function does not handle errors properly and returns `None`. This could lead to potential security issues such as information leakage through unhandled exceptions."
+              },
+              "help": {
+                "text": "Implement proper error handling and ensure that sensitive information is not exposed in error messages.\n\nRemediation Plan:\n1) Implement proper error handling; 2) Exact pytest regression test verifying the PoC is blocked"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "low",
+                  "CWE-400",
+                  "A6:2021-Security Misconfiguration",
+                  "agent_blind_spot"
+                ],
+                "security-severity": "2.3"
+              }
+            }
+          ]
+        }
+      },
+      "results": [
+        {
+          "ruleId": "CWE-94",
+          "level": "error",
+          "message": {
+            "text": "Arbitrary Code Execution: Step-by-step exploit narrative: attacker entry point -> flaw -> impact\n1. Attacker visits the /lab2 route.\n2. Attacker submits a malicious Python expression like '__import__(\"os\").system(\"rm -rf /\")' in the 'val' form field.\n3. The eval function executes the malicious code, potentially leading to complete server compromise. (Agent: config-auditor, Confidence: 95%)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "dockerized_labs/command_injection_lab/app.py"
+                },
+                "region": {
+                  "startLine": 45,
+                  "endLine": 51,
+                  "snippet": {
+                    "text": "expression = request.form.get('val', '')\noutput = eval(expression)"
+                  }
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "nightbreachFindingId": "CFG-F1EE6018"
+          },
+          "properties": {
+            "confidence": 95,
+            "sourceAgent": "config-auditor",
+            "origin": "agent_blind_spot",
+            "autoFixable": true,
+            "sonarIssueKey": "optional Sonar key if correlated"
+          }
+        },
+        {
+          "ruleId": "CWE-502",
+          "level": "error",
+          "message": {
+            "text": "Insecure Deserialization: Step-by-step exploit narrative: attacker crafts a malicious serialized object that sets is_admin=True -> sends it via POST to /deserialize -> server deserializes and grants admin access to the attacker. (Agent: auth-auditor, Confidence: 93%)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "dockerized_labs/insec_des_lab/main.py"
+                },
+                "region": {
+                  "startLine": 35,
+                  "endLine": 45,
+                  "snippet": {
+                    "text": "def deserialize_data():\n    try:\n        serialized_data = request.form.get(\"serialized_data\", \"\")\n        decoded_data = base64.b64decode(serialized_data)\n        user = pickle.loads(decoded_data)\n\n        if isinstance(user, User):\n            if user.is_admin:\n                message = f\"Welcome Admin {user.username}! Here's the secret admin content: ADMIN_KEY_123\""
+                  }
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "nightbreachFindingId": "AUTH-5E6AA0AB"
+          },
+          "properties": {
+            "confidence": 93,
+            "sourceAgent": "auth-auditor",
+            "origin": "agent_blind_spot",
+            "autoFixable": false,
+            "sonarIssueKey": "optional Sonar key if correlated"
+          }
+        },
+        {
+          "ruleId": "CWE-502",
+          "level": "error",
+          "message": {
+            "text": "OS Command, Code & Template Injection: Step-by-step exploit narrative: attacker crafts a malicious serialized payload -> sends it to /deserialize endpoint -> pickle.loads executes arbitrary code -> attacker gains code execution (Agent: input-auditor, Confidence: 94%)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "dockerized_labs/insec_des_lab/main.py"
+                },
+                "region": {
+                  "startLine": 40,
+                  "endLine": 40,
+                  "snippet": {
+                    "text": "user = pickle.loads(decoded_data)"
+                  }
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "nightbreachFindingId": "INP-E014FA57"
+          },
+          "properties": {
+            "confidence": 94,
+            "sourceAgent": "input-auditor",
+            "origin": "agent_blind_spot",
+            "autoFixable": false,
+            "sonarIssueKey": "optional Sonar key if correlated"
+          }
+        },
+        {
+          "ruleId": "CWE-16",
+          "level": "error",
+          "message": {
+            "text": "Security Misconfiguration: An attacker can enable the Flask debugger by accessing the application running in debug mode, which can lead to a full compromise of the server through the debugger interface. (Agent: config-auditor, Confidence: 94%)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "dockerized_labs/broken_access_lab/main.py"
+                },
+                "region": {
+                  "startLine": 70,
+                  "endLine": 70,
+                  "snippet": {
+                    "text": "app.run(host='0.0.0.0', port=8080, debug=True)"
+                  }
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "nightbreachFindingId": "CFG-3ED30C65"
+          },
+          "properties": {
+            "confidence": 94,
+            "sourceAgent": "config-auditor",
+            "origin": "agent_blind_spot",
+            "autoFixable": true,
+            "sonarIssueKey": "S2088"
+          }
+        },
+        {
+          "ruleId": "CWE-200",
+          "level": "error",
+          "message": {
+            "text": "Security Misconfiguration: Step-by-step exploit narrative: attacker sends requests to the service on any network interface -> server processes requests from unauthorized sources -> attacker can exploit other vulnerabilities due to lack of network restriction. (Agent: config-auditor, Confidence: 93%)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "dockerized_labs/insec_des_lab/main.py"
+                },
+                "region": {
+                  "startLine": 60,
+                  "endLine": 60,
+                  "snippet": {
+                    "text": "app.run(host='0.0.0.0', port=8080)"
+                  }
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "nightbreachFindingId": "CFG-BE8F7151"
+          },
+          "properties": {
+            "confidence": 93,
+            "sourceAgent": "config-auditor",
+            "origin": "agent_blind_spot",
+            "autoFixable": true,
+            "sonarIssueKey": "None"
+          }
+        },
+        {
+          "ruleId": "CWE-287",
+          "level": "error",
+          "message": {
+            "text": "Token, JWT & Session Flaws: An attacker can exploit the hardcoded secret keys and debug mode to gain unauthorized access to the application and potentially the database. (Agent: auth-auditor, Confidence: 91%)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "dockerized_labs/sde/app.py"
+                },
+                "region": {
+                  "startLine": 6,
+                  "endLine": 16,
+                  "snippet": {
+                    "text": "app.config[\"SECRET_KEY\"] = \"your-secret-key-here-not-very-secure\"\napp.config[\"DEBUG\"] = True\napp.config[\"DATABASE_URI\"] = (\n    \"postgresql://admin:password123@localhost:5432/sensitive_db\"\n)\napp.config[\"API_KEY\"] = \"sk-1234567890abcdef\"\napp.config[\"PRIVATE_KEY\"] = \"private-key-content-here\"\napp.config[\"TOKEN\"] = \"access-token-xyz789\"\napp.config[\"SIGNATURE\"] = \"signature-secret-key\"\napp.config[\"PASS\"] = \"admin-password-123\""
+                  }
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "nightbreachFindingId": "AUTH-55884A96"
+          },
+          "properties": {
+            "confidence": 91,
+            "sourceAgent": "auth-auditor",
+            "origin": "agent_blind_spot",
+            "autoFixable": false,
+            "sonarIssueKey": "None"
+          }
+        },
+        {
+          "ruleId": "CWE-942",
+          "level": "error",
+          "message": {
+            "text": "Security Misconfiguration: Step-by-step exploit narrative: attacker triggers a 404 -> debug mode enabled -> full traceback and application configuration are exposed (Agent: config-auditor, Confidence: 92%)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "dockerized_labs/sec_misconfig/app.py"
+                },
+                "region": {
+                  "startLine": 8,
+                  "endLine": 8,
+                  "snippet": {
+                    "text": "app.debug = True  # Intentionally enabled for Lab 2"
+                  }
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "nightbreachFindingId": "CFG-B078208B"
+          },
+          "properties": {
+            "confidence": 92,
+            "sourceAgent": "config-auditor",
+            "origin": "agent_blind_spot",
+            "autoFixable": true,
+            "sonarIssueKey": "optional Sonar key if correlated"
+          }
+        },
+        {
+          "ruleId": "CWE-489",
+          "level": "error",
+          "message": {
+            "text": "Security Misconfiguration: Step-by-step exploit narrative: attacker gains access to the debug interface -> can execute arbitrary code, inspect server state, or modify application behavior (Agent: config-auditor, Confidence: 100%)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "dockerized_labs/software_integrity_lab/app.py"
+                },
+                "region": {
+                  "startLine": 90,
+                  "endLine": 90,
+                  "snippet": {
+                    "text": "app.run(host=\"0.0.0.0\", port=5011, debug=True)"
+                  }
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "nightbreachFindingId": "CFG-E7331D83"
+          },
+          "properties": {
+            "confidence": 100,
+            "sourceAgent": "config-auditor",
+            "origin": "agent_blind_spot",
+            "autoFixable": true,
+            "sonarIssueKey": "optional Sonar key if correlated"
+          }
+        },
+        {
+          "ruleId": "CWE-489",
+          "level": "error",
+          "message": {
+            "text": "Security Misconfiguration: Step-by-step exploit narrative: attacker entry point -> flaw -> impact\n1. The application is bound to all network interfaces with debug mode enabled.\n2. An attacker can access the debug interface remotely, which can lead to code execution and other severe vulnerabilities. (Agent: config-auditor, Confidence: 95%)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "dockerized_labs/sql_injection_lab/app.py"
+                },
+                "region": {
+                  "startLine": 78,
+                  "endLine": 78,
+                  "snippet": {
+                    "text": "app.run(host=\"0.0.0.0\", port=5012, debug=True)"
+                  }
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "nightbreachFindingId": "CFG-D7F47489"
+          },
+          "properties": {
+            "confidence": 95,
+            "sourceAgent": "config-auditor",
+            "origin": "agent_blind_spot",
+            "autoFixable": true,
+            "sonarIssueKey": "optional Sonar key if correlated"
+          }
+        },
+        {
+          "ruleId": "CWE-942",
+          "level": "error",
+          "message": {
+            "text": "Security Misconfiguration: Step-by-step exploit narrative: attacker sends malformed requests to cause server crashes or gain information -> server runs in debug mode, revealing stack traces and sensitive data (Agent: config-auditor, Confidence: 100%)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "dockerized_labs/xxe_lab/app.py"
+                },
+                "region": {
+                  "startLine": 94,
+                  "endLine": 95,
+                  "snippet": {
+                    "text": "app.run(host='0.0.0.0', port=5010, debug=True)"
+                  }
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "nightbreachFindingId": "CFG-547CE8EA"
+          },
+          "properties": {
+            "confidence": 100,
+            "sourceAgent": "config-auditor",
+            "origin": "agent_blind_spot",
+            "autoFixable": true,
+            "sonarIssueKey": "optional Sonar key if correlated"
+          }
+        },
+        {
+          "ruleId": "CWE-942",
+          "level": "error",
+          "message": {
+            "text": "Security Misconfiguration: Service is bound to 0.0.0.0 without proper security measures -> Attacker can access the service from any IP -> Attacker may exploit vulnerabilities in the exposed service. (Agent: config-auditor, Confidence: 95%)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "dockerized_labs/ssrf_lab/app.py"
+                },
+                "region": {
+                  "startLine": 65,
+                  "endLine": 65,
+                  "snippet": {
+                    "text": "app.run(host='0.0.0.0', port=5000)"
+                  }
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "nightbreachFindingId": "CFG-0DEEFEE4"
+          },
+          "properties": {
+            "confidence": 95,
+            "sourceAgent": "config-auditor",
+            "origin": "agent_blind_spot",
+            "autoFixable": false,
+            "sonarIssueKey": "optional Sonar key if correlated"
+          }
+        },
+        {
+          "ruleId": "CWE-862",
+          "level": "error",
+          "message": {
+            "text": "Missing AuthN/RBAC: Step-by-step exploit narrative: attacker attempts to access the admin interface without proper authentication. (Agent: auth-auditor, Confidence: 85%)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "pygoat/urls.py"
+                },
+                "region": {
+                  "startLine": 24,
+                  "endLine": 27,
+                  "snippet": {
+                    "text": "path('admin/', admin.site.urls)"
+                  }
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "nightbreachFindingId": "AUTH-864F594F"
+          },
+          "properties": {
+            "confidence": 85,
+            "sourceAgent": "auth-auditor",
+            "origin": "agent_blind_spot",
+            "autoFixable": false,
+            "sonarIssueKey": "None"
+          }
+        },
+        {
+          "ruleId": "CWE-312",
+          "level": "error",
+          "message": {
+            "text": "Sensitive Data Exposure: Step-by-step exploit narrative: attacker entry point -> flaw -> impact\n1. The authenticated attacker sends a GET request to /api_data_view/.\n2. The server returns the user's sensitive data, including credit card number, SSN, and API key.\n3. The attacker retrieves sensitive information about the user. (Agent: auth-auditor, Confidence: 90%)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "dockerized_labs/sensitive_data_exposure/dataexposure/views.py"
+                },
+                "region": {
+                  "startLine": 101,
+                  "endLine": 124,
+                  "snippet": {
+                    "text": "@login_required\ndef api_data_view(request):\n    # FIXME: this is insecure AF - just for demo purposes!!\n    # sends all user data as json - bad practice!!\n    try:\n        user_data = UserData.objects.get(user=request.user)\n    except UserData.DoesNotExist:\n        user_data = UserData.objects.create(\n            user=request.user,\n            credit_card=\"4111111111111111\",\n            ssn=\"123456789\",\n            api_key=generate_api_key(),\n        )\n\n    data = {\n        \"username\": request.user.username,\n        \"credit_card\": user_data.credit_card,\n        \"ssn\": user_data.ssn,\n        \"api_key\": user_data.api_key,\n    }\n    return JsonResponse(data)"
+                  }
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "nightbreachFindingId": "AUTH-DAFC59B4"
+          },
+          "properties": {
+            "confidence": 90,
+            "sourceAgent": "auth-auditor",
+            "origin": "agent_blind_spot",
+            "autoFixable": true
+          }
+        },
+        {
+          "ruleId": "CWE-502",
+          "level": "error",
+          "message": {
+            "text": "Insecure Deserialization: An attacker can craft a malicious pickle payload, encode it in base64, and set it in the 'token' cookie to gain admin privileges and access sensitive information such as the SECRETKEY. (Agent: auth-auditor, Confidence: 99%)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "dockerized_labs/software_integrity_lab/app.py"
+                },
+                "region": {
+                  "startLine": 42,
+                  "endLine": 48,
+                  "snippet": {
+                    "text": "token = base64.b64decode(token)\nadmin = pickle.loads(token)  # Intentionally vulnerable to pickle deserialization"
+                  }
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "nightbreachFindingId": "AUTH-F8F08DED"
+          },
+          "properties": {
+            "confidence": 99,
+            "sourceAgent": "auth-auditor",
+            "origin": "agent_blind_spot",
+            "autoFixable": false,
+            "sonarIssueKey": "optional Sonar key if correlated"
+          }
+        },
+        {
+          "ruleId": "CWE-22",
+          "level": "error",
+          "message": {
+            "text": "Directory Traversal: Step-by-step exploit narrative: attacker crafts a POST request with a malicious 'blog' parameter containing a path traversal payload -> server joins the base directory with the malicious path -> server reads and returns the content of an unintended file (Agent: auth-auditor, Confidence: 99%)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "dockerized_labs/ssrf_lab/app.py"
+                },
+                "region": {
+                  "startLine": 17,
+                  "endLine": 27,
+                  "snippet": {
+                    "text": "file = request.form.get(\"blog\")\nfile_path = os.path.join(os.path.dirname(__file__), file)\nwith open(file_path, \"r\") as f:\n    blog_content = f.read()"
+                  }
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "nightbreachFindingId": "AUTH-30D0D199"
+          },
+          "properties": {
+            "confidence": 99,
+            "sourceAgent": "auth-auditor",
+            "origin": "agent_blind_spot",
+            "autoFixable": true,
+            "sonarIssueKey": "optional Sonar key if correlated"
+          }
+        },
+        {
+          "ruleId": "CWE-611",
+          "level": "error",
+          "message": {
+            "text": "XML External Entity (XXE) Injection: Step-by-step exploit narrative: attacker crafts an XML payload with external entity references -> submits it via POST to /parse endpoint -> parser processes the XML and makes external requests or leaks sensitive data (Agent: config-auditor, Confidence: 99%)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "dockerized_labs/xxe_lab/app.py"
+                },
+                "region": {
+                  "startLine": 55,
+                  "endLine": 58,
+                  "snippet": {
+                    "text": "parser = make_parser()\nparser.setFeature(feature_external_ges, True)"
+                  }
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "nightbreachFindingId": "CFG-17DF801F"
+          },
+          "properties": {
+            "confidence": 99,
+            "sourceAgent": "config-auditor",
+            "origin": "agent_blind_spot",
+            "autoFixable": true,
+            "sonarIssueKey": "optional Sonar key if correlated"
+          }
+        },
+        {
+          "ruleId": "CWE-918",
+          "level": "error",
+          "message": {
+            "text": "SSRF: Attacker crafts a malicious POST request to /lab1 with a file parameter pointing to a system file (e.g., /etc/passwd) -> The code directly constructs the file path and reads it -> Attacker retrieves sensitive system information. (Agent: config-auditor, Confidence: 95%)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "dockerized_labs/ssrf_lab/app.py"
+                },
+                "region": {
+                  "startLine": 15,
+                  "endLine": 26,
+                  "snippet": {
+                    "text": "def lab1():\n    if request.method == \"POST\":\n        file = request.form.get(\"blog\")\n        try:\n            file_path = os.path.join(os.path.dirname(__file__), file)\n            with open(file_path, \"r\") as f:\n                blog_content = f.read()\n            flash(\"Success! Keep exploring...\", \"success\")\n            return render_template(\"lab1.html\", blog=blog_content)"
+                  }
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "nightbreachFindingId": "CFG-010AC51B"
+          },
+          "properties": {
+            "confidence": 95,
+            "sourceAgent": "config-auditor",
+            "origin": "agent_blind_spot",
+            "autoFixable": false,
+            "sonarIssueKey": "optional Sonar key if correlated"
+          }
+        },
+        {
+          "ruleId": "CWE-639",
+          "level": "error",
+          "message": {
+            "text": "Horizontal IDOR / BOLA (CWE-639 / OWASP A01): Attacker logs in as a non-admin user, then requests details of any project by changing the project_id in the URL. Since there are no checks on whether the user is authorized to view the project details, the attacker can access sensitive information. (Agent: auth-auditor, Confidence: 85%)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "challenge/labs/bopla_lab/app.py"
+                },
+                "region": {
+                  "startLine": 100,
+                  "endLine": 134,
+                  "snippet": {
+                    "text": "def get_project_details(project_id):\n    if not current_user:\n        return jsonify({\"error\": \"Unauthorized\"}), 401\n\n    if project_id not in projects_data:\n        return jsonify({\"error\": \"Project not found\"}), 404\n\n    project = projects_data[project_id]\n\n    return jsonify(project)"
+                  }
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "nightbreachFindingId": "AUTH-D10F0ADC"
+          },
+          "properties": {
+            "confidence": 85,
+            "sourceAgent": "auth-auditor",
+            "origin": "agent_blind_spot",
+            "autoFixable": false
+          }
+        },
+        {
+          "ruleId": "CWE-639",
+          "level": "error",
+          "message": {
+            "text": "Insecure Direct Object References (IDOR): Attacker can brute force the login credentials since the current_user variable is a global variable and there are no rate limiting or account lockout mechanisms in place. (Agent: auth-auditor, Confidence: 85%)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "challenge/labs/bopla_lab/app.py"
+                },
+                "region": {
+                  "startLine": 66,
+                  "endLine": 78,
+                  "snippet": {
+                    "text": "def login():\n    global current_user\n    if request.method == \"POST\":\n        username = request.form.get(\"username\")\n        password = request.form.get(\"password\")\n\n        if username in users and users[username][\"password\"] == password:\n            current_user = {\"username\": username, \"role\": users[username][\"role\"]}\n            return redirect(url_for(\"dashboard\"))\n        else:\n            return render_template(\"login.html\", error=\"Invalid credentials\")\n\n    return render_template(\"login.html\")"
+                  }
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "nightbreachFindingId": "AUTH-FACF0E01"
+          },
+          "properties": {
+            "confidence": 85,
+            "sourceAgent": "auth-auditor",
+            "origin": "agent_blind_spot",
+            "autoFixable": false
+          }
+        },
+        {
+          "ruleId": "CWE-347",
+          "level": "error",
+          "message": {
+            "text": "Token, JWT & Session Flaws: Attacker crafts a session_id cookie with a valid username and role of 'admin' to gain unauthorized access to admin functionalities. (Agent: auth-auditor, Confidence: 95%)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "dockerized_labs/auth_failure_lab/app.py"
+                },
+                "region": {
+                  "startLine": 215,
+                  "endLine": 230,
+                  "snippet": {
+                    "text": "if username in USERS and USERS[username][\"password\"] == password_hash:\n    session_data = {\n        \"username\": username,\n        \"role\": USERS[username][\"role\"],\n        \"valid_until\": (datetime.now() + timedelta(hours=1)).isoformat(),\n    }\n    session_id = base64.b64encode(json.dumps(session_data).encode()).decode()\n    response.set_cookie(\"session_id\", session_id)"
+                  }
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "nightbreachFindingId": "AUTH-4237E2C8"
+          },
+          "properties": {
+            "confidence": 95,
+            "sourceAgent": "auth-auditor",
+            "origin": "agent_blind_spot",
+            "autoFixable": false,
+            "sonarIssueKey": "optional Sonar key if correlated"
+          }
+        },
+        {
+          "ruleId": "CWE-306",
+          "level": "error",
+          "message": {
+            "text": "Vertical Privilege Escalation & Missing AuthN/RBAC: An attacker can attempt to brute-force usernames by monitoring the response for 'Invalid credentials' vs. no response for valid credentials, leading to potential privilege escalation if they guess a valid username and password combination. (Agent: auth-auditor, Confidence: 95%)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "dockerized_labs/insufficient_logging_lab/app.py"
+                },
+                "region": {
+                  "startLine": 34,
+                  "endLine": 46,
+                  "snippet": {
+                    "text": "def lab1_login():\n    username = request.form.get('username')\n    password = request.form.get('password')\n\n    if username in users and users[username]['password'] == password:\n        return redirect(url_for('lab2'))\n    else:\n        log_to_file(f'Login failed for username: {username}')\n        return render_template('lab1.html', error='Invalid credentials')"
+                  }
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "nightbreachFindingId": "AUTH-40056694"
+          },
+          "properties": {
+            "confidence": 95,
+            "sourceAgent": "auth-auditor",
+            "origin": "agent_blind_spot",
+            "autoFixable": false,
+            "sonarIssueKey": "optional Sonar key if correlated"
+          }
+        },
+        {
+          "ruleId": "CWE-306",
+          "level": "error",
+          "message": {
+            "text": "Vertical Privilege Escalation & Missing AuthN/RBAC: An attacker can change the password of any user by sending a POST request to /lab2/change_password with the target username and new password, without any authentication checks. (Agent: auth-auditor, Confidence: 95%)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "dockerized_labs/insufficient_logging_lab/app.py"
+                },
+                "region": {
+                  "startLine": 54,
+                  "endLine": 79,
+                  "snippet": {
+                    "text": "def change_password():\n    username = request.form.get('username')\n    new_password = request.form.get('new_password')\n\n    if username in users:\n        users[username]['password'] = new_password\n        return render_template('lab2.html', message=f'Password changed for {username}')\n    return render_template('lab2.html', message='User not found')"
+                  }
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "nightbreachFindingId": "AUTH-66E03A95"
+          },
+          "properties": {
+            "confidence": 95,
+            "sourceAgent": "auth-auditor",
+            "origin": "agent_blind_spot",
+            "autoFixable": false,
+            "sonarIssueKey": "optional Sonar key if correlated"
+          }
+        },
+        {
+          "ruleId": "CWE-639",
+          "level": "error",
+          "message": {
+            "text": "Horizontal IDOR / BOLA: Step-by-step exploit narrative: attacker entry point -> flaw -> impact\nAn attacker can access the admin interface without proper authentication, potentially leading to unauthorized administrative actions. (Agent: auth-auditor, Confidence: 85%)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "dockerized_labs/sensitive_data_exposure/sensitive_data_lab/urls.py"
+                },
+                "region": {
+                  "startLine": 5,
+                  "endLine": 5,
+                  "snippet": {
+                    "text": "path(\"admin/\", admin.site.urls),"
+                  }
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "nightbreachFindingId": "AUTH-724B8EDE"
+          },
+          "properties": {
+            "confidence": 85,
+            "sourceAgent": "auth-auditor",
+            "origin": "agent_blind_spot",
+            "autoFixable": false,
+            "sonarIssueKey": "optional Sonar key if correlated"
+          }
+        },
+        {
+          "ruleId": "CWE-306",
+          "level": "error",
+          "message": {
+            "text": "Vertical Privilege Escalation & Missing AuthN/RBAC: An unauthenticated user could potentially access the 'ba' endpoint since there is no authentication or authorization check mentioned in the route definition or the associated view function. (Agent: auth-auditor, Confidence: 85%)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "introduction/urls.py"
+                },
+                "region": {
+                  "startLine": 14,
+                  "endLine": 31,
+                  "snippet": {
+                    "text": "path('ba', views.ba, name='Broken Access Control')"
+                  }
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "nightbreachFindingId": "AUTH-D3336216"
+          },
+          "properties": {
+            "confidence": 85,
+            "sourceAgent": "auth-auditor",
+            "origin": "agent_blind_spot",
+            "autoFixable": true,
+            "sonarIssueKey": "optional Sonar key if correlated"
+          }
+        },
+        {
+          "ruleId": "CWE-639",
+          "level": "error",
+          "message": {
+            "text": "Horizontal IDOR / BOLA: Step-by-step exploit narrative: attacker modifies request URL to access unauthorized blog posts by swapping the blog ID. (Agent: auth-auditor, Confidence: 85%)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "pygoat/urls.py"
+                },
+                "region": {
+                  "startLine": 14,
+                  "endLine": 14,
+                  "snippet": {
+                    "text": "path('blog/', include('blog.urls'))"
+                  }
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "nightbreachFindingId": "AUTH-34A2E31B"
+          },
+          "properties": {
+            "confidence": 85,
+            "sourceAgent": "auth-auditor",
+            "origin": "agent_blind_spot",
+            "autoFixable": false,
+            "sonarIssueKey": "None"
+          }
+        },
+        {
+          "ruleId": "CWE-306",
+          "level": "error",
+          "message": {
+            "text": "Vertical Privilege Escalation & Missing AuthN/RBAC: An attacker could attempt to access another user's lab by manipulating the host header. If the user is not properly authenticated or authorized, they could gain unauthorized access. (Agent: auth-auditor, Confidence: 85%)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "introduction/tests.py"
+                },
+                "region": {
+                  "startLine": 23,
+                  "endLine": 35,
+                  "snippet": {
+                    "text": "def test_owner_is_allowed(self):\n    resp = self.verify(\"lab-alice-xss_lab.lvh.me\", self.alice)\n    self.assertEqual(resp.status_code, 200)\n\n    def test_anonymous_is_rejected(self):\n        self.assertEqual(self.verify(\"lab-alice-xss_lab.lvh.me\").status_code, 401)"
+                  }
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "nightbreachFindingId": "AUTH-8395CA8E"
+          },
+          "properties": {
+            "confidence": 85,
+            "sourceAgent": "auth-auditor",
+            "origin": "agent_blind_spot",
+            "autoFixable": false,
+            "sonarIssueKey": "optional Sonar key if correlated"
+          }
+        },
+        {
+          "ruleId": "CWE-639",
+          "level": "error",
+          "message": {
+            "text": "Horizontal IDOR / BOLA: An authenticated user can change the user_id in the request URL to access another user's scores if the view does not properly filter by the current_user. (Agent: auth-auditor, Confidence: 85%)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "scoring/urls.py"
+                },
+                "region": {
+                  "startLine": 7,
+                  "endLine": 9,
+                  "snippet": {
+                    "text": "path('scores/', views.user_scores, name='user_scores')"
+                  }
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "nightbreachFindingId": "AUTH-20DC0ED5"
+          },
+          "properties": {
+            "confidence": 85,
+            "sourceAgent": "auth-auditor",
+            "origin": "agent_blind_spot",
+            "autoFixable": false
+          }
+        },
+        {
+          "ruleId": "CWE-327",
+          "level": "error",
+          "message": {
+            "text": "Cryptographic Weaknesses: Step-by-step exploit narrative: attacker intercepts MD5 hashed password -> cracks hash using rainbow table -> logs in as victim (Agent: config-auditor, Confidence: 100%)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "dockerized_labs/crypto_failure_lab/app.py"
+                },
+                "region": {
+                  "startLine": 38,
+                  "endLine": 38,
+                  "snippet": {
+                    "text": "password_hash = hashlib.md5(password.encode()).hexdigest()"
+                  }
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "nightbreachFindingId": "CFG-8433281A"
+          },
+          "properties": {
+            "confidence": 100,
+            "sourceAgent": "config-auditor",
+            "origin": "agent_blind_spot",
+            "autoFixable": false,
+            "sonarIssueKey": "optional Sonar key if correlated"
+          }
+        },
+        {
+          "ruleId": "CWE-327",
+          "level": "error",
+          "message": {
+            "text": "Cryptographic Weaknesses: Step-by-step exploit narrative: attacker intercepts SHA1 hashed password -> cracks hash using rainbow table -> logs in as victim (Agent: config-auditor, Confidence: 100%)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "dockerized_labs/crypto_failure_lab/app.py"
+                },
+                "region": {
+                  "startLine": 51,
+                  "endLine": 51,
+                  "snippet": {
+                    "text": "password_hash = custom_hash(password)"
+                  }
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "nightbreachFindingId": "CFG-9A4F6B28"
+          },
+          "properties": {
+            "confidence": 100,
+            "sourceAgent": "config-auditor",
+            "origin": "agent_blind_spot",
+            "autoFixable": false,
+            "sonarIssueKey": "optional Sonar key if correlated"
+          }
+        },
+        {
+          "ruleId": "CWE-22",
+          "level": "error",
+          "message": {
+            "text": "Path Traversal: Step-by-step exploit narrative: attacker crafts a malicious filename with path traversal payload -> server serves file outside of static directory (Agent: input-auditor, Confidence: 92%)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "dockerized_labs/software_integrity_lab/app.py"
+                },
+                "region": {
+                  "startLine": 67,
+                  "endLine": 72,
+                  "snippet": {
+                    "text": "return send_from_directory(\n\"static\", filename, as_attachment=True, download_name=filename\n)"
+                  }
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "nightbreachFindingId": "INP-E35EE322"
+          },
+          "properties": {
+            "confidence": 92,
+            "sourceAgent": "input-auditor",
+            "origin": "agent_blind_spot",
+            "autoFixable": false,
+            "sonarIssueKey": "optional Sonar key if correlated"
+          }
+        },
+        {
+          "ruleId": "CWE-798",
+          "level": "error",
+          "message": {
+            "text": "Hardcoded Credentials: Step-by-step exploit narrative: attacker gains access to the source code -> discovers hardcoded credentials -> uses credentials to gain unauthorized access (Agent: auth-auditor, Confidence: 90%)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "introduction/migrations/0017_cf_user.py"
+                },
+                "region": {
+                  "startLine": 21,
+                  "endLine": 25,
+                  "snippet": {
+                    "text": "migrations.RunSQL(\n            \"INSERT INTO introduction_cf_user (username, password) VALUES \"\n            \"('alex', '9d6edee6ce9312981084bd98eb3751ee'),\"\n            \"('admin', 'c93ccd78b2076528346216b3b2f701e6'),\"\n            \"('rupak', '5ee3547adb4481902349bdd0f2ffba93');\"\n        ),"
+                  }
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "nightbreachFindingId": "AUTH-07C43A75"
+          },
+          "properties": {
+            "confidence": 90,
+            "sourceAgent": "auth-auditor",
+            "origin": "agent_blind_spot",
+            "autoFixable": false,
+            "sonarIssueKey": "optional Sonar key if correlated"
+          }
+        },
+        {
+          "ruleId": "CWE-862",
+          "level": "error",
+          "message": {
+            "text": "Missing AuthN/RBAC: An attacker could potentially register a new user without any restrictions. If there are no CAPTCHA or other security measures, this could lead to account enumeration or brute-force attacks. (Agent: auth-auditor, Confidence: 75%)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "introduction/tests.py"
+                },
+                "region": {
+                  "startLine": 60,
+                  "endLine": 70,
+                  "snippet": {
+                    "text": "def test_register_creates_and_logs_in_user(self):\n    resp = self.client.post(\"/register\", {\n        \"username\": \"newbie\", \"email\": \"n@example.com\",\n        \"password1\": \"Sup3r-Secret-pw!\", \"password2\": \"Sup3r-Secret-pw!\",\n    })\n    self.assertEqual(resp.status_code, 302)"
+                  }
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "nightbreachFindingId": "AUTH-FBADD6DB"
+          },
+          "properties": {
+            "confidence": 75,
+            "sourceAgent": "auth-auditor",
+            "origin": "agent_blind_spot",
+            "autoFixable": false,
+            "sonarIssueKey": "optional Sonar key if correlated"
+          }
+        },
+        {
+          "ruleId": "CWE-639",
+          "level": "error",
+          "message": {
+            "text": "Horizontal IDOR / BOLA: An authenticated user can potentially access or modify another user's LabCompletion record by changing the `content_id` parameter in a request to point to another user's completion ID. (Agent: auth-auditor, Confidence: 75%)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "scoring/models.py"
+                },
+                "region": {
+                  "startLine": 74,
+                  "endLine": 78,
+                  "snippet": {
+                    "text": "user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='lab_completions')\ncontent_type = models.CharField(max_length=10, choices=CONTENT_TYPE_CHOICES)\ncontent_id = models.PositiveIntegerField(\n    help_text=\"PK of the Challenge or Lab\"\n)"
+                  }
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "nightbreachFindingId": "AUTH-A3D2F595"
+          },
+          "properties": {
+            "confidence": 75,
+            "sourceAgent": "auth-auditor",
+            "origin": "agent_blind_spot",
+            "autoFixable": true,
+            "sonarIssueKey": "optional Sonar key if correlated"
+          }
+        },
+        {
+          "ruleId": "CWE-639",
+          "level": "error",
+          "message": {
+            "text": "Horizontal IDOR / BOLA: Attacker (User B) can delete User A's challenge instance by manipulating the challenge_name parameter to target User A's specific challenge instance. (Agent: auth-auditor, Confidence: 75%)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "challenge/views.py"
+                },
+                "region": {
+                  "startLine": 40,
+                  "endLine": 46,
+                  "snippet": {
+                    "text": "challenge = Challenge.objects.get(name=challenge_name)\nuser_challenge = UserChallenge.objects.get(challenge=challenge, user=request.user)"
+                  }
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "nightbreachFindingId": "AUTH-EB143ADA"
+          },
+          "properties": {
+            "confidence": 75,
+            "sourceAgent": "auth-auditor",
+            "origin": "agent_blind_spot",
+            "autoFixable": true
+          }
+        },
+        {
+          "ruleId": "CWE-639",
+          "level": "error",
+          "message": {
+            "text": "Horizontal IDOR / BOLA: Attacker (User B) can submit a solution to User A's challenge by manipulating the challenge_name parameter to target User A's specific challenge instance. (Agent: auth-auditor, Confidence: 75%)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "challenge/views.py"
+                },
+                "region": {
+                  "startLine": 58,
+                  "endLine": 64,
+                  "snippet": {
+                    "text": "challenge = Challenge.objects.get(name=challenge_name)\nuser_challenge = UserChallenge.objects.get(challenge=challenge, user=request.user)"
+                  }
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "nightbreachFindingId": "AUTH-581448ED"
+          },
+          "properties": {
+            "confidence": 75,
+            "sourceAgent": "auth-auditor",
+            "origin": "agent_blind_spot",
+            "autoFixable": true
+          }
+        },
+        {
+          "ruleId": "CWE-312",
+          "level": "error",
+          "message": {
+            "text": "Sensitive Data Exposure: Step-by-step exploit narrative: attacker gains access to the database -> retrieves UserData entries -> accesses sensitive information like credit_card, ssn, and api_key. (Agent: auth-auditor, Confidence: 95%)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "dockerized_labs/sensitive_data_exposure/dataexposure/models.py"
+                },
+                "region": {
+                  "startLine": 7,
+                  "endLine": 9,
+                  "snippet": {
+                    "text": "credit_card = models.CharField(max_length=16)  # probly should encrypt this lol\nssn = models.CharField(max_length=9)  # this 2, security risk!\napi_key = models.CharField(max_length=32)  # generated on registration"
+                  }
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "nightbreachFindingId": "AUTH-CCD2259D"
+          },
+          "properties": {
+            "confidence": 95,
+            "sourceAgent": "auth-auditor",
+            "origin": "agent_blind_spot",
+            "autoFixable": false,
+            "sonarIssueKey": "None"
+          }
+        },
+        {
+          "ruleId": "CWE-22",
+          "level": "error",
+          "message": {
+            "text": "Directory Traversal: Step-by-step exploit narrative: attacker entry point -> flaw -> impact\nAttacker crafts a request to /blog/../path/to/secret/file -> Server renders the secret file -> Attacker gains unauthorized access to sensitive files. (Agent: auth-auditor, Confidence: 85%)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "dockerized_labs/template_injection_lab/app.py"
+                },
+                "region": {
+                  "startLine": 107,
+                  "endLine": 112,
+                  "snippet": {
+                    "text": "def view_blog(filename):\n    \"\"\"View a specific blog post.\"\"\"\n    try:\n        return render_template(f\"blogs/{filename}\")"
+                  }
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "nightbreachFindingId": "AUTH-72E8467B"
+          },
+          "properties": {
+            "confidence": 85,
+            "sourceAgent": "auth-auditor",
+            "origin": "agent_blind_spot",
+            "autoFixable": true,
+            "sonarIssueKey": "optional Sonar key if correlated"
+          }
+        },
+        {
+          "ruleId": "CWE-338",
+          "level": "error",
+          "message": {
+            "text": "Cryptographic Weaknesses: Step-by-step exploit narrative: attacker can predict or brute-force the token generated by gentckt() due to the use of random.choices instead of secrets.token_urlsafe. (Agent: config-auditor, Confidence: 92%)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "introduction/views.py"
+                },
+                "region": {
+                  "startLine": 239,
+                  "endLine": 241,
+                  "snippet": {
+                    "text": "def gentckt():\n    return \"\".join(\n        random.choices(string.ascii_uppercase + string.ascii_lowercase, k=10)\n    )"
+                  }
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "nightbreachFindingId": "CFG-8C0D6FD7"
+          },
+          "properties": {
+            "confidence": 92,
+            "sourceAgent": "config-auditor",
+            "origin": "agent_blind_spot",
+            "autoFixable": true,
+            "sonarIssueKey": "optional Sonar key if correlated"
+          }
+        },
+        {
+          "ruleId": "CWE-306",
+          "level": "error",
+          "message": {
+            "text": "Vertical Privilege Escalation & Missing AuthN/RBAC: Step-by-step exploit narrative: attacker sends a request with a malicious admin cookie set to '1' -> flaw allows unauthorized access to admin privileges -> attacker gains admin secret key. (Agent: auth-auditor, Confidence: 85%)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "dockerized_labs/broken_access_lab/main.py"
+                },
+                "region": {
+                  "startLine": 33,
+                  "endLine": 62,
+                  "snippet": {
+                    "text": "if request.cookies.get(\"admin\") == \"1\":\n    return render_template(\n        \"result.html\",\n        username=\"admin\",\n        message=\"Welcome Admin! Secret key: ADMIN_KEY_123\",\n    )"
+                  }
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "nightbreachFindingId": "AUTH-8B7D957E"
+          },
+          "properties": {
+            "confidence": 85,
+            "sourceAgent": "auth-auditor",
+            "origin": "agent_blind_spot",
+            "autoFixable": true,
+            "sonarIssueKey": "optional Sonar key if correlated"
+          }
+        },
+        {
+          "ruleId": "CWE-862",
+          "level": "error",
+          "message": {
+            "text": "Missing AuthN/RBAC: An attacker can send a POST request to /api/scan with arbitrary code without authentication. This endpoint analyzes the code for suspicious patterns but does not require any authentication, allowing unauthorized users to use it. (Agent: auth-auditor, Confidence: 85%)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "dockerized_labs/open_source_library_attack_lab/app.py"
+                },
+                "region": {
+                  "startLine": 209,
+                  "endLine": 250,
+                  "snippet": {
+                    "text": "@app.route(\"/api/scan\", methods=[\"POST\"])\ndef scan_code():\n    \"\"\"Scan code for suspicious patterns\"\"\"\n    data = request.get_json()\n    code = data.get(\"code\", \"\")"
+                  }
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "nightbreachFindingId": "AUTH-68B6FFBD"
+          },
+          "properties": {
+            "confidence": 85,
+            "sourceAgent": "auth-auditor",
+            "origin": "agent_blind_spot",
+            "autoFixable": true
+          }
+        },
+        {
+          "ruleId": "CWE-78",
+          "level": "error",
+          "message": {
+            "text": "OS Command Injection: Step-by-step exploit narrative: attacker modifies platform.system to return a non-Windows value and which(\"pip3\") to return a malicious command -> flaw -> malicious command execution (Agent: input-auditor, Confidence: 50%)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "uninstaller.py"
+                },
+                "region": {
+                  "startLine": 44,
+                  "endLine": 45,
+                  "snippet": {
+                    "text": "if platform.system != \"Windows\":\n    pip_v = \"pip3\" if (which(\"pip3\") is not None) else \"pip\""
+                  }
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "nightbreachFindingId": "INP-12A3DC96"
+          },
+          "properties": {
+            "confidence": 50,
+            "sourceAgent": "input-auditor",
+            "origin": "agent_blind_spot",
+            "autoFixable": false
+          }
+        },
+        {
+          "ruleId": "CWE-79",
+          "level": "error",
+          "message": {
+            "text": "Reflected XSS: An attacker can inject malicious scripts via the 'q' query parameter in /lab1, which are then reflected back to the user without proper escaping. (Agent: auth-auditor, Confidence: 85%)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "dockerized_labs/xss_lab/app.py"
+                },
+                "region": {
+                  "startLine": 42,
+                  "endLine": 66,
+                  "snippet": {
+                    "text": "44:     q = request.args.get(\"q\")\n45:     if not q:\n46:         return render_template(\"lab1.html\")\n...\n55:         return render_template(\"lab1.html\", query=q)"
+                  }
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "nightbreachFindingId": "AUTH-36CD20B9"
+          },
+          "properties": {
+            "confidence": 85,
+            "sourceAgent": "auth-auditor",
+            "origin": "agent_blind_spot",
+            "autoFixable": true,
+            "sonarIssueKey": "optional Sonar key if correlated"
+          }
+        },
+        {
+          "ruleId": "CWE-79",
+          "level": "error",
+          "message": {
+            "text": "Reflected XSS: An attacker can inject malicious scripts via the 'username' form field in /lab3, which are then reflected back to the user after a regex substitution that only removes alphanumeric characters. (Agent: auth-auditor, Confidence: 85%)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "dockerized_labs/xss_lab/app.py"
+                },
+                "region": {
+                  "startLine": 72,
+                  "endLine": 78,
+                  "snippet": {
+                    "text": "72:     if request.method == \"POST\":\n73:         username = request.form.get(\"username\")\n74:         if username:\n75:             pattern = r\"\\w\"\n76:             result = re.sub(pattern, \"\", username)\n77:             return render_template(\"lab3.html\", code=result)"
+                  }
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "nightbreachFindingId": "AUTH-71DC03DD"
+          },
+          "properties": {
+            "confidence": 85,
+            "sourceAgent": "auth-auditor",
+            "origin": "agent_blind_spot",
+            "autoFixable": true,
+            "sonarIssueKey": "optional Sonar key if correlated"
+          }
+        },
+        {
+          "ruleId": "CWE-915",
+          "level": "warning",
+          "message": {
+            "text": "Business-Logic Blind Spots: An attacker can exploit the 404 error handler to obtain sensitive configuration data and a flag. (Agent: auth-auditor, Confidence: 90%)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "dockerized_labs/sde/app.py"
+                },
+                "region": {
+                  "startLine": 37,
+                  "endLine": 41,
+                  "snippet": {
+                    "text": "@app.errorhandler(404)\ndef handle_404(e):\n    # Dump the entire Flask config (including sensitive values)\n    sensitive_dump = \"\\n\".join(f\"{k} = {v}\" for k, v in app.config.items())\n    sensitive_dump += f\"\\nFLAG = {SENSITIVE_DATA}\"\n    raise RuntimeError(f\"Invalid Route \\n\\n{sensitive_dump}\")"
+                  }
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "nightbreachFindingId": "AUTH-3346FF56"
+          },
+          "properties": {
+            "confidence": 90,
+            "sourceAgent": "auth-auditor",
+            "origin": "agent_blind_spot",
+            "autoFixable": false,
+            "sonarIssueKey": "None"
+          }
+        },
+        {
+          "ruleId": "CWE-209",
+          "level": "warning",
+          "message": {
+            "text": "Information & Error Oracle Leakage: Step-by-step exploit narrative: attacker triggers a 404 -> debug mode enabled -> full traceback and sensitive application configuration are exposed (Agent: config-auditor, Confidence: 95%)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "dockerized_labs/sec_misconfig/app.py"
+                },
+                "region": {
+                  "startLine": 49,
+                  "endLine": 83,
+                  "snippet": {
+                    "text": "raise Exception(\n    \"An intentional error was triggered to demonstrate a vulnerability.\"\n)"
+                  }
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "nightbreachFindingId": "CFG-BE40595D"
+          },
+          "properties": {
+            "confidence": 95,
+            "sourceAgent": "config-auditor",
+            "origin": "agent_blind_spot",
+            "autoFixable": false,
+            "sonarIssueKey": "optional Sonar key if correlated"
+          }
+        },
+        {
+          "ruleId": "CWE-798",
+          "level": "warning",
+          "message": {
+            "text": "Hardcoded Secrets: Step-by-step exploit narrative: attacker accesses debug interface -> uses it to inspect server state or execute code (Agent: input-auditor, Confidence: 92%)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "dockerized_labs/software_integrity_lab/app.py"
+                },
+                "region": {
+                  "startLine": 89,
+                  "endLine": 89,
+                  "snippet": {
+                    "text": "app.run(host=\"0.0.0.0\", port=5011, debug=True)"
+                  }
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "nightbreachFindingId": "INP-4FA0AE42"
+          },
+          "properties": {
+            "confidence": 92,
+            "sourceAgent": "input-auditor",
+            "origin": "agent_blind_spot",
+            "autoFixable": true,
+            "sonarIssueKey": "optional Sonar key if correlated"
+          }
+        },
+        {
+          "ruleId": "CWE-928",
+          "level": "warning",
+          "message": {
+            "text": "Security Misconfiguration: Step-by-step exploit narrative: attacker obtains token with weak secret -> uses token to gain unauthorized access (Agent: config-auditor, Confidence: 95%)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "dockerized_labs/sec_misconfig/app.py"
+                },
+                "region": {
+                  "startLine": 98,
+                  "endLine": 98,
+                  "snippet": {
+                    "text": "secret = \"secret123\""
+                  }
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "nightbreachFindingId": "CFG-033ECAFE"
+          },
+          "properties": {
+            "confidence": 95,
+            "sourceAgent": "config-auditor",
+            "origin": "agent_blind_spot",
+            "autoFixable": false,
+            "sonarIssueKey": "optional Sonar key if correlated"
+          }
+        },
+        {
+          "ruleId": "CWE-928",
+          "level": "warning",
+          "message": {
+            "text": "Security Misconfiguration: Step-by-step exploit narrative: attacker obtains token with weak secret -> uses token to gain unauthorized access (Agent: config-auditor, Confidence: 95%)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "dockerized_labs/sec_misconfig/app.py"
+                },
+                "region": {
+                  "startLine": 115,
+                  "endLine": 115,
+                  "snippet": {
+                    "text": "secret = \"secret123\""
+                  }
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "nightbreachFindingId": "CFG-B88772BD"
+          },
+          "properties": {
+            "confidence": 95,
+            "sourceAgent": "config-auditor",
+            "origin": "agent_blind_spot",
+            "autoFixable": false,
+            "sonarIssueKey": "optional Sonar key if correlated"
+          }
+        },
+        {
+          "ruleId": "CWE-285",
+          "level": "warning",
+          "message": {
+            "text": "Security Misconfiguration: Step-by-step exploit narrative: attacker escalates privileges to manager or admin -> gains access to sensitive team member information (Agent: config-auditor, Confidence: 90%)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "challenge/labs/bopla_lab/app.py"
+                },
+                "region": {
+                  "startLine": 121,
+                  "endLine": 130,
+                  "snippet": {
+                    "text": "if user_role in [\"manager\", \"admin\"]:\n    safe_data[\"team_members\"] = project[\"team_members\"]"
+                  }
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "nightbreachFindingId": "CFG-CC6A4706"
+          },
+          "properties": {
+            "confidence": 90,
+            "sourceAgent": "config-auditor",
+            "origin": "agent_blind_spot",
+            "autoFixable": false,
+            "sonarIssueKey": "optional Sonar key if correlated"
+          }
+        },
+        {
+          "ruleId": "CWE-327",
+          "level": "warning",
+          "message": {
+            "text": "Cryptographic Weaknesses: Step-by-step exploit narrative: attacker gains access to source code -> plaintext passwords are easily compromised -> potential unauthorized access (Agent: config-auditor, Confidence: 95%)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "challenge/labs/bopla_lab/app.py"
+                },
+                "region": {
+                  "startLine": 48,
+                  "endLine": 50,
+                  "snippet": {
+                    "text": "users = {\n    \"user1\": {\"password\": \"password123\", \"role\": \"developer\"},\n    \"user2\": {\"password\": \"pass456\", \"role\": \"manager\"},\n    \"admin\": {\"password\": \"admin123\", \"role\": \"admin\"},\n}"
+                  }
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "nightbreachFindingId": "CFG-68C72BB2"
+          },
+          "properties": {
+            "confidence": 95,
+            "sourceAgent": "config-auditor",
+            "origin": "agent_blind_spot",
+            "autoFixable": false,
+            "sonarIssueKey": "optional Sonar key if correlated"
+          }
+        },
+        {
+          "ruleId": "CWE-209",
+          "level": "warning",
+          "message": {
+            "text": "Information & Error Oracle Leakage: If an attacker enters incorrect credentials, the application will return a generic 'Invalid credentials' message, which can be used to guess valid usernames. (Agent: config-auditor, Confidence: 85%)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "dockerized_labs/broken_access_lab/main.py"
+                },
+                "region": {
+                  "startLine": 42,
+                  "endLine": 44,
+                  "snippet": {
+                    "text": "username = request.form.get(\"username\")\npassword = request.form.get(\"password\")"
+                  }
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "nightbreachFindingId": "CFG-CAECF25F"
+          },
+          "properties": {
+            "confidence": 85,
+            "sourceAgent": "config-auditor",
+            "origin": "agent_blind_spot",
+            "autoFixable": true,
+            "sonarIssueKey": "S2068"
+          }
+        },
+        {
+          "ruleId": "CWE-257",
+          "level": "warning",
+          "message": {
+            "text": "Insecure Password Storage: Step-by-step exploit narrative: attacker gains access to the database -> discovers hashed passwords -> attempts to crack the hashes -> gains unauthorized access (Agent: auth-auditor, Confidence: 90%)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "introduction/migrations/0017_cf_user.py"
+                },
+                "region": {
+                  "startLine": 18,
+                  "endLine": 19,
+                  "snippet": {
+                    "text": "('alex', '9d6edee6ce9312981084bd98eb3751ee'),\n                ('admin', 'c93ccd78b2076528346216b3b2f701e6'),"
+                  }
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "nightbreachFindingId": "AUTH-4CAF7469"
+          },
+          "properties": {
+            "confidence": 90,
+            "sourceAgent": "auth-auditor",
+            "origin": "agent_blind_spot",
+            "autoFixable": false,
+            "sonarIssueKey": "optional Sonar key if correlated"
+          }
+        },
+        {
+          "ruleId": "CWE-287",
+          "level": "warning",
+          "message": {
+            "text": "Token, JWT & Session Flaws: Step-by-step exploit narrative: attacker can set the admin cookie manually to '1' -> flaw allows unauthorized access to admin privileges -> attacker gains admin secret key. (Agent: auth-auditor, Confidence: 85%)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "dockerized_labs/broken_access_lab/main.py"
+                },
+                "region": {
+                  "startLine": 60,
+                  "endLine": 60,
+                  "snippet": {
+                    "text": "response.set_cookie(\"admin\", \"0\" if not user.is_admin else \"1\", max_age=200)"
+                  }
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "nightbreachFindingId": "AUTH-6F9237EE"
+          },
+          "properties": {
+            "confidence": 85,
+            "sourceAgent": "auth-auditor",
+            "origin": "agent_blind_spot",
+            "autoFixable": true,
+            "sonarIssueKey": "optional Sonar key if correlated"
+          }
+        },
+        {
+          "ruleId": "CWE-209",
+          "level": "warning",
+          "message": {
+            "text": "Information & Error Oracle Leakage: The logging setup logs sensitive information such as login failures, which can be used by an attacker to enumerate valid usernames. (Agent: config-auditor, Confidence: 100%)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "dockerized_labs/insufficient_logging_lab/app.py"
+                },
+                "region": {
+                  "startLine": 10,
+                  "endLine": 12,
+                  "snippet": {
+                    "text": "logging.basicConfig(\n    filename=\"app.log\", level=logging.INFO, format=\"%(asctime)s - %(message)s\"\n)"
+                  }
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "nightbreachFindingId": "CFG-FF527EEF"
+          },
+          "properties": {
+            "confidence": 100,
+            "sourceAgent": "config-auditor",
+            "origin": "agent_blind_spot",
+            "autoFixable": false,
+            "sonarIssueKey": "S4423"
+          }
+        },
+        {
+          "ruleId": "CWE-209",
+          "level": "warning",
+          "message": {
+            "text": "Information & Error Oracle Leakage: The login failure logs the username, which can be used by an attacker to enumerate valid usernames. (Agent: config-auditor, Confidence: 100%)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "dockerized_labs/insufficient_logging_lab/app.py"
+                },
+                "region": {
+                  "startLine": 39,
+                  "endLine": 45,
+                  "snippet": {
+                    "text": "if username in users and users[username][\"password\"] == password:\n    # Success case - no logging at all\n    return redirect(url_for(\"lab2\"))\nelse:\n    # Failed case - minimal logging\n    log_to_file(f\"Login failed for username: {username}\")\n    return render_template(\"lab1.html\", error=\"Invalid credentials\")"
+                  }
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "nightbreachFindingId": "CFG-FD46103F"
+          },
+          "properties": {
+            "confidence": 100,
+            "sourceAgent": "config-auditor",
+            "origin": "agent_blind_spot",
+            "autoFixable": true,
+            "sonarIssueKey": "S2068"
+          }
+        },
+        {
+          "ruleId": "CWE-347",
+          "level": "warning",
+          "message": {
+            "text": "Token, JWT & Session Flaws: Step-by-step exploit narrative: attacker attempts to bypass session management by manipulating session tokens. (Agent: auth-auditor, Confidence: 75%)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "pygoat/urls.py"
+                },
+                "region": {
+                  "startLine": 29,
+                  "endLine": 29,
+                  "snippet": {
+                    "text": "path('logout/', auth_views.LogoutView.as_view(), name='logout')"
+                  }
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "nightbreachFindingId": "AUTH-AE668205"
+          },
+          "properties": {
+            "confidence": 75,
+            "sourceAgent": "auth-auditor",
+            "origin": "agent_blind_spot",
+            "autoFixable": false,
+            "sonarIssueKey": "None"
+          }
+        },
+        {
+          "ruleId": "CWE-338",
+          "level": "warning",
+          "message": {
+            "text": "Cryptographic Weaknesses: Step-by-step exploit narrative: attacker registers a new user -> API key is generated using random.choices -> attacker can potentially guess or brute-force the API key due to insufficient entropy. (Agent: config-auditor, Confidence: 95%)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "dockerized_labs/sensitive_data_exposure/dataexposure/views.py"
+                },
+                "region": {
+                  "startLine": 46,
+                  "endLine": 50,
+                  "snippet": {
+                    "text": "def generate_api_key():\n    # generate a random api key\n    # I should probably use a better method but this works for now\n    chars = string.ascii_lowercase + string.digits\n    return ''.join(random.choices(chars, k=16))  # 16 chars should be enough right?"
+                  }
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "nightbreachFindingId": "CFG-FC842E6D"
+          },
+          "properties": {
+            "confidence": 95,
+            "sourceAgent": "config-auditor",
+            "origin": "agent_blind_spot",
+            "autoFixable": true,
+            "sonarIssueKey": "optional Sonar key if correlated"
+          }
+        },
+        {
+          "ruleId": "CWE-209",
+          "level": "warning",
+          "message": {
+            "text": "Information & Error Oracle Leakage: An attacker can trigger exceptions and receive detailed error messages that may reveal sensitive information about the application. (Agent: config-auditor, Confidence: 98%)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "dockerized_labs/template_injection_lab/app.py"
+                },
+                "region": {
+                  "startLine": 104,
+                  "endLine": 104,
+                  "snippet": {
+                    "text": "return f\"Error: {str(e)}\", 400"
+                  }
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "nightbreachFindingId": "CFG-0B4445E2"
+          },
+          "properties": {
+            "confidence": 98,
+            "sourceAgent": "config-auditor",
+            "origin": "agent_blind_spot",
+            "autoFixable": true,
+            "sonarIssueKey": "optional Sonar key if correlated"
+          }
+        },
+        {
+          "ruleId": "CWE-209",
+          "level": "warning",
+          "message": {
+            "text": "Information & Error Oracle Leakage: An attacker can attempt to access non-existent blog posts and receive detailed error messages that may reveal the existence of other resources or the structure of the application. (Agent: config-auditor, Confidence: 98%)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "dockerized_labs/template_injection_lab/app.py"
+                },
+                "region": {
+                  "startLine": 113,
+                  "endLine": 113,
+                  "snippet": {
+                    "text": "return f\"Blog post not found: {str(e)}\", 404"
+                  }
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "nightbreachFindingId": "CFG-BD3AD71C"
+          },
+          "properties": {
+            "confidence": 98,
+            "sourceAgent": "config-auditor",
+            "origin": "agent_blind_spot",
+            "autoFixable": true,
+            "sonarIssueKey": "optional Sonar key if correlated"
+          }
+        },
+        {
+          "ruleId": "CWE-22",
+          "level": "warning",
+          "message": {
+            "text": "Path Traversal & Arbitrary File Read/Write: An attacker could manipulate the 'challenge.json' file location if the file_path construction were influenced by user input, leading to arbitrary file read. (Agent: input-auditor, Confidence: 85%)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "challenge/management/commands/populate_challenges.py"
+                },
+                "region": {
+                  "startLine": 23,
+                  "endLine": 27,
+                  "snippet": {
+                    "text": "file_path = os.path.join(\"challenge\", \"challenge.json\")\n\n        try:\n            with open(file_path, \"r\") as json_file:"
+                  }
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "nightbreachFindingId": "INP-EF4B53AB"
+          },
+          "properties": {
+            "confidence": 85,
+            "sourceAgent": "input-auditor",
+            "origin": "agent_blind_spot",
+            "autoFixable": false,
+            "sonarIssueKey": "optional Sonar key if correlated"
+          }
+        },
+        {
+          "ruleId": "CWE-209",
+          "level": "warning",
+          "message": {
+            "text": "Information & Error Oracle Leakage: An attacker can attempt to induce errors and observe the returned HTML to infer system details. (Agent: config-auditor, Confidence: 95%)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "challenge/views.py"
+                },
+                "region": {
+                  "startLine": 72,
+                  "endLine": 72,
+                  "snippet": {
+                    "text": "return render(request, \"chal-not-found.html\")"
+                  }
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "nightbreachFindingId": "CFG-97DAA64E"
+          },
+          "properties": {
+            "confidence": 95,
+            "sourceAgent": "config-auditor",
+            "origin": "agent_blind_spot",
+            "autoFixable": true
+          }
+        },
+        {
+          "ruleId": "CWE-209",
+          "level": "warning",
+          "message": {
+            "text": "Information & Error Oracle Leakage: An attacker can attempt to induce errors during the start challenge process and observe the returned error message to infer system details. (Agent: config-auditor, Confidence: 95%)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "challenge/views.py"
+                },
+                "region": {
+                  "startLine": 107,
+                  "endLine": 107,
+                  "snippet": {
+                    "text": "return JsonResponse({\"message\": f\"Failed to start challenge: {e}\", \"status\": \"500\", \"endpoint\": \"None\"}, status=500,)"
+                  }
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "nightbreachFindingId": "CFG-07E60E13"
+          },
+          "properties": {
+            "confidence": 95,
+            "sourceAgent": "config-auditor",
+            "origin": "agent_blind_spot",
+            "autoFixable": true
+          }
+        },
+        {
+          "ruleId": "CWE-209",
+          "level": "warning",
+          "message": {
+            "text": "Information & Error Oracle Leakage: An attacker can attempt to induce errors during the stop challenge process and observe the returned error message to infer system details. (Agent: config-auditor, Confidence: 95%)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "challenge/views.py"
+                },
+                "region": {
+                  "startLine": 146,
+                  "endLine": 146,
+                  "snippet": {
+                    "text": "return JsonResponse({\"message\": f\"Failed to stop challenge: {e}\", \"status\": \"500\"}, status=500)"
+                  }
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "nightbreachFindingId": "CFG-F1020FE0"
+          },
+          "properties": {
+            "confidence": 95,
+            "sourceAgent": "config-auditor",
+            "origin": "agent_blind_spot",
+            "autoFixable": true
+          }
+        },
+        {
+          "ruleId": "CWE-209",
+          "level": "warning",
+          "message": {
+            "text": "Information & Error Oracle Leakage: Step-by-step exploit narrative: attacker sends a malformed serialized payload to the /deserialize endpoint -> server returns an error message containing sensitive information -> attacker uses error details to craft further attacks. (Agent: config-auditor, Confidence: 95%)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "dockerized_labs/insec_des_lab/main.py"
+                },
+                "region": {
+                  "startLine": 54,
+                  "endLine": 54,
+                  "snippet": {
+                    "text": "return render_template('result.html', message=f'Error: {str(e)}')"
+                  }
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "nightbreachFindingId": "CFG-70EF1AC5"
+          },
+          "properties": {
+            "confidence": 95,
+            "sourceAgent": "config-auditor",
+            "origin": "agent_blind_spot",
+            "autoFixable": true,
+            "sonarIssueKey": "None"
+          }
+        },
+        {
+          "ruleId": "CWE-209",
+          "level": "warning",
+          "message": {
+            "text": "Information & Error Oracle Leakage: An attacker can trigger a ValueError by providing an invalid build_location and receive a detailed error message that could reveal information about the path validation logic. (Agent: config-auditor, Confidence: 85%)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "challenge/views.py"
+                },
+                "region": {
+                  "startLine": 572,
+                  "endLine": 572,
+                  "snippet": {
+                    "text": "return JsonResponse({'status': 'error', 'message': str(e)}, status=400)"
+                  }
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "nightbreachFindingId": "CFG-24A0CE4C"
+          },
+          "properties": {
+            "confidence": 85,
+            "sourceAgent": "config-auditor",
+            "origin": "agent_blind_spot",
+            "autoFixable": true,
+            "sonarIssueKey": "None"
+          }
+        },
+        {
+          "ruleId": "CWE-209",
+          "level": "warning",
+          "message": {
+            "text": "Information & Error Oracle Leakage: An attacker can trigger an unhandled exception and receive a detailed error message that could reveal sensitive information about the application's internals. (Agent: config-auditor, Confidence: 85%)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "challenge/views.py"
+                },
+                "region": {
+                  "startLine": 597,
+                  "endLine": 597,
+                  "snippet": {
+                    "text": "return JsonResponse({'status': 'error', 'message': str(e)}, status=500)"
+                  }
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "nightbreachFindingId": "CFG-6FB9BDA6"
+          },
+          "properties": {
+            "confidence": 85,
+            "sourceAgent": "config-auditor",
+            "origin": "agent_blind_spot",
+            "autoFixable": true,
+            "sonarIssueKey": "None"
+          }
+        },
+        {
+          "ruleId": "CWE-209",
+          "level": "warning",
+          "message": {
+            "text": "Information & Error Oracle Leakage: An attacker can trigger an unhandled exception and receive a detailed error message that could reveal sensitive information about the application's internals. (Agent: config-auditor, Confidence: 85%)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "challenge/views.py"
+                },
+                "region": {
+                  "startLine": 654,
+                  "endLine": 654,
+                  "snippet": {
+                    "text": "return JsonResponse({'status': 'error', 'message': str(e)}, status=500)"
+                  }
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "nightbreachFindingId": "CFG-DD7F0EF8"
+          },
+          "properties": {
+            "confidence": 85,
+            "sourceAgent": "config-auditor",
+            "origin": "agent_blind_spot",
+            "autoFixable": true,
+            "sonarIssueKey": "None"
+          }
+        },
+        {
+          "ruleId": "CWE-640",
+          "level": "warning",
+          "message": {
+            "text": "Insecure Access Control: Step-by-step exploit narrative: attacker spoofs their IP address as 127.0.0.1 via the X-Forwarded-For header -> server grants access to the internal endpoint (Agent: auth-auditor, Confidence: 85%)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "dockerized_labs/ssrf_lab/app.py"
+                },
+                "region": {
+                  "startLine": 55,
+                  "endLine": 58,
+                  "snippet": {
+                    "text": "client_ip = get_client_ip(request)\nif client_ip == \"127.0.0.1\":\n    return render_template(\"internal.html\")\nreturn render_template(\"internal.html\", access_denied=True)"
+                  }
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "nightbreachFindingId": "AUTH-CF32DBA8"
+          },
+          "properties": {
+            "confidence": 85,
+            "sourceAgent": "auth-auditor",
+            "origin": "agent_blind_spot",
+            "autoFixable": false,
+            "sonarIssueKey": "optional Sonar key if correlated"
+          }
+        },
+        {
+          "ruleId": "CWE-200",
+          "level": "warning",
+          "message": {
+            "text": "Security Misconfiguration: The `sec_mis` function renders a template related to security misconfiguration, but it does not address any security misconfigurations directly in the code. This could imply that there are potential security misconfigurations elsewhere in the application. (Agent: config-auditor, Confidence: 80%)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "introduction/views.py"
+                },
+                "region": {
+                  "startLine": 215,
+                  "endLine": 215,
+                  "snippet": {
+                    "text": "def sec_mis(request):"
+                  }
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "nightbreachFindingId": "CFG-3F395B0C"
+          },
+          "properties": {
+            "confidence": 80,
+            "sourceAgent": "config-auditor",
+            "origin": "agent_blind_spot",
+            "autoFixable": false
+          }
+        },
+        {
+          "ruleId": "CWE-338",
+          "level": "warning",
+          "message": {
+            "text": "Cryptographic Weaknesses: The use of the `random` module for generating user passwords or tokens can lead to weak cryptographic security, as it is not designed for cryptographic purposes. (Agent: config-auditor, Confidence: 75%)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "introduction/views.py"
+                },
+                "region": {
+                  "startLine": 15,
+                  "endLine": 15,
+                  "snippet": {
+                    "text": "from random import string"
+                  }
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "nightbreachFindingId": "CFG-54BC9159"
+          },
+          "properties": {
+            "confidence": 75,
+            "sourceAgent": "config-auditor",
+            "origin": "agent_blind_spot",
+            "autoFixable": true
+          }
+        },
+        {
+          "ruleId": "CWE-209",
+          "level": "note",
+          "message": {
+            "text": "Information & Error Oracle Leakage: Step-by-step exploit narrative: attacker registers a new user -> dummy sensitive data is created and stored -> sensitive data is exposed in the application. (Agent: config-auditor, Confidence: 85%)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "dockerized_labs/sensitive_data_exposure/dataexposure/views.py"
+                },
+                "region": {
+                  "startLine": 64,
+                  "endLine": 67,
+                  "snippet": {
+                    "text": "UserData.objects.create(\n    user=user,\n    credit_card='4111111111111111',  # test visa card number lol\n    ssn='123456789',  # not a real SSN obvs\n    api_key=generate_api_key(),  # not very secure api key but whatever\n)"
+                  }
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "nightbreachFindingId": "CFG-07AEE7B1"
+          },
+          "properties": {
+            "confidence": 85,
+            "sourceAgent": "config-auditor",
+            "origin": "agent_blind_spot",
+            "autoFixable": false,
+            "sonarIssueKey": "optional Sonar key if correlated"
+          }
+        },
+        {
+          "ruleId": "CWE-209",
+          "level": "note",
+          "message": {
+            "text": "Information & Error Oracle Leakage: An attacker could potentially gain insights into the internal error details by triggering errors in the frontend and observing the error messages shown to the user. (Agent: config-auditor, Confidence: 85%)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "introduction/static/js/lab_manager.js"
+                },
+                "region": {
+                  "startLine": 585,
+                  "endLine": 585,
+                  "snippet": {
+                    "text": "showCustomLabsAlert(`Error: ${err.message || err}`, 'danger');"
+                  }
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "nightbreachFindingId": "CFG-DE66043D"
+          },
+          "properties": {
+            "confidence": 85,
+            "sourceAgent": "config-auditor",
+            "origin": "agent_blind_spot",
+            "autoFixable": true,
+            "sonarIssueKey": "optional Sonar key if correlated"
+          }
+        },
+        {
+          "ruleId": "CWE-400",
+          "level": "note",
+          "message": {
+            "text": "Security Misconfiguration: The `error` function does not handle errors properly and returns `None`. This could lead to potential security issues such as information leakage through unhandled exceptions. (Agent: config-auditor, Confidence: 90%)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "introduction/views.py"
+                },
+                "region": {
+                  "startLine": 185,
+                  "endLine": 185,
+                  "snippet": {
+                    "text": "def error(request):"
+                  }
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "nightbreachFindingId": "CFG-CD8FF0BA"
+          },
+          "properties": {
+            "confidence": 90,
+            "sourceAgent": "config-auditor",
+            "origin": "agent_blind_spot",
+            "autoFixable": false
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -15,7 +15,7 @@ A 60-second offline verification path for **WeMakeDevs Night Shift** judges (Son
 ## 2. 60-Second Offline Verification (Zero API Keys Required)
 
 ```bash
-# 1. Clean install, TypeScript compile, and 33 mocked unit tests across 12 suites
+# 1. Clean install, TypeScript compile, and 37 mocked unit tests across 15 suites
 npm ci
 npm run verify
 
@@ -28,7 +28,7 @@ npm run breach -- help
 
 **Expected output:**
 - `0` TypeScript errors
-- **`33/33` unit tests passing** across 12 suites (including crash-recovery resume, 0-token secret pre-scanner, anti-hallucination disk verifier, Tirion sandboxed remediator, PR diff filtering, SARIF 2.1.0, and Slack/Discord report generation)
+- **`37/37` unit tests passing** across 15 suites (`81.78%` line coverage) — including crash-recovery resume, 0-token secret pre-scanner, Hybrid Code-RAG, CoVe Critic, **Adversarial Security Council (2 lawyers + 3 blind judges)**, anti-hallucination disk verifier, Tirion sandboxed remediator, PR diff filtering, SARIF 2.1.0, and Slack/Discord report generation
 
 ---
 
@@ -40,18 +40,25 @@ npm run breach -- help
 | **Omega Multi-Agent LLM** | [src/llm/client.ts](src/llm/client.ts) | `runAgent` from `@future-agi/omega-core` with HTTP 429/5xx exponential backoff, `FALLBACK_MODEL` failover, and hard `MAX_LLM_CALLS` cap. |
 | **Omega + Tirion Sandbox** | [src/integrations/tirion-worker.ts](src/integrations/tirion-worker.ts) | Cookbook 52 pattern: `SubagentSupervisor`, `FileSubagentSessionStore`, `LocalSandbox({ inheritEnv: false })`, `createShellSubagentProfile` launching headless `tirion --prompt`. |
 | **SonarQube Cloud Gate** | [src/integrations/sonarqube.ts](src/integrations/sonarqube.ts), [src/agents/remediator.ts](src/agents/remediator.ts) | Reads open issues, security hotspots, and Quality Gate status; correlates findings into `sonar_and_agent`, `agent_blind_spot`, `sonar_only`; auto-reverts any Tirion fix branch that fails native tests or SonarQube's gate. |
+| **Adversarial Security Council** | [src/agents/council.ts](src/agents/council.ts) | Courtroom-style verification (`ENABLE_COUNCIL=true`): **Prosecutor** + **Defense Attorney** + **3 independent blind Judges** (`judge-exploitability`, `judge-architecture`, `judge-skeptic`). Majority `≥ 2/3 KEEP` survives into the report; `DROP` verdicts log exact tallies in Honest Handover. |
 | **Hybrid Code-Graph + BM25 RAG** | [src/integrations/code-rag.ts](src/integrations/code-rag.ts) | 0-token symbol-graph + BM25 retriever built during Intake; classifies `CLI_ONLY` vs `HTTP_EXPOSED` entrypoints and injects cross-file callers + RLS/AEAD security helpers into auditor prompts to suppress single-chunk false positives. |
 | **Atomic Crash Recovery** | [src/state/checkpoint.ts](src/state/checkpoint.ts), [src/state/patrol-cursor.ts](src/state/patrol-cursor.ts) | Atomic tmp+rename writes to `state/checkpoint.json` after every phase, module, and fix attempt; incremental git commit cursor for nightly runs. |
 
 ---
 
-## 3b. Verified 6h 30m Overnight Evidence (`runs/night-shift.log`)
+## 3b. Verified Multi-Repo Overnight Evidence (`runs/`, `runs-pygoat/`, `runs-dvga/`)
 
-- **Run ID:** `shift-2026-12-22-7511b06f` on real OSS FastAPI + SQLAlchemy repo `sameerpandey17/othor-ai` (`814` modules, `203` routes)
-- **Duration:** **`6h 30m` continuous unattended** (`2026-12-22T17:55:08Z → 2026-12-23T00:25:13Z`)
-- **Model & Cost:** **`160 / 160` audits on `ollama:qwen2.5-coder:32b`** (Colab L4 GPU, **`$0` cloud API spend**, `0` failovers, `20` JSON auto-repairs, `27` boilerplate modules skipped at `0` tokens)
-- **SonarQube Quality Gate:** **`PASSED`**
-- **Honest Precision Audit:** Manual source review of `othor-ai` showed that single-chunk auditing without cross-file caller/RLS context misread `othor-ai`'s local Typer CLI (`@admin.command`), session-level `tenant_scope`/`system_scope` RLS, and AEAD `aad=` encryption. That finding directly drove our new **0-token Hybrid Code-Graph + BM25 RAG** layer (`src/integrations/code-rag.ts`).
+| Target Repo | Duration | Modules | Model & Spend | Key Verification Proof |
+|---|---|---:|---|---|
+| **`sameerpandey17/othor-ai`** (`runs/`) | **`6h 30m`** | `160` | `ollama:qwen2.5-coder:32b` (`$0` cloud) | Continuous overnight run (`2026-12-22T17:55Z → 2026-12-23T00:25Z`), `27` 0-token skips, SonarQube `PASSED`. Honest audit revealed single-chunk FPs → motivated **Code-RAG + Security Council**. |
+| **`adeyosemanputra/pygoat`** (`runs-pygoat/`) | **`3h 41m`** | **`118 / 118`** | `ollama:qwen2.5-coder:32b` (`$0` cloud) | **`359` LLM calls**, `1` crash recovery (`checkpoint.resumed`, 0 repeated work), **`38` merged, `4` ungrounded rejected, `5` CoVe Critic rejected, `30` Security Council trials → `7 KEEP` / `23 DROP` (77% filtered!)**, `73` final findings in `runs-pygoat/morning-report.html` + Slack delivered. |
+| **`dolevf/dvga`** (`runs-dvga/`) | **`2h 45m+`** *(partial)* | `24 / 44` | `qwen2.5-coder:32b` → `gemini-2.5-flash` failover | **`0` `pacing.wait` lines** anywhere in log; live automatic failover to `google:gemini-2.5-flash` when Colab connection dropped. |
+| **`sameerpandey17/CaloRupee`** *(isolated E2E)* | `<7m` | Auth module | `gemini-2.5-flash` + Tirion | **2/2 real Critical/High bugs (`100%` precision)**: Fail-Open Auth (`CWE-306`) & JWT Alg Confusion (`CWE-347`). Headless Tirion fixed `backend/app/auth.py`, added `test_auth_security.py`, passed `pytest` + SonarQube, and pushed `nightshift/fix-AUTH-8B7830AF` (`e609eb4`). |
+
+**Honest engineering notes from live runs:**
+- On `pygoat`, the initial 20 minutes used `260s` pacing (`4` `pacing.wait` lines) before switching to `PACING_INTERVAL_MS=0` for pure GPU compute (`dvga` has `0` `pacing.wait` lines).
+- All `15` headless `tirion.exe` attempts on `pygoat` exited fast (`~2s`, `404 model 'qwen2.5-coder:32b' not found` against local Ollama rather than the Colab tunnel) and were **cleanly reverted** with zero repo damage.
+- Two live bugs caught during `dvga`/`pygoat` were fixed right after: skipping vendored JS bundles (`static/jquery/jquery.js`) in [repo-scanner.ts](src/integrations/repo-scanner.ts) and accepting `null`/normalized enum values from 32B local models in [auditors.ts](src/agents/auditors.ts).
 
 ---
 

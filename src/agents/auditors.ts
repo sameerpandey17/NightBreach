@@ -20,20 +20,42 @@ export const RawAuditorFindingSchema = z.object({
   lineStart: z.coerce.number().int().min(1).default(1),
   lineEnd: z.coerce.number().int().min(1).optional(),
   category: z.string().min(1),
-  cweId: z.string().optional(),
-  owaspCategory: z.string().optional(),
-  cvssScore: z.coerce.number().min(0).max(10).optional(),
-  exploitability: ExploitabilitySchema.optional(),
-  blastRadius: BlastRadiusSchema.optional(),
+  cweId: z.string().nullable().optional().transform((v) => v ?? undefined),
+  owaspCategory: z.string().nullable().optional().transform((v) => v ?? undefined),
+  cvssScore: z.coerce.number().min(0).max(10).nullable().optional().transform((v) => v ?? undefined),
+  exploitability: z
+    .string()
+    .nullable()
+    .optional()
+    .transform((v) => {
+      const s = v?.toLowerCase().trim();
+      if (s === "trivial" || s === "low") return "trivial" as const;
+      if (s === "moderate" || s === "medium") return "moderate" as const;
+      if (s === "complex" || s === "high") return "complex" as const;
+      return undefined;
+    })
+    .pipe(ExploitabilitySchema.optional()),
+  blastRadius: z
+    .string()
+    .nullable()
+    .optional()
+    .transform((v) => {
+      const s = v?.toLowerCase().trim();
+      if (s === "single_user" || s === "tenant" || s === "system_wide" || s === "full_compromise") {
+        return s;
+      }
+      return undefined;
+    })
+    .pipe(BlastRadiusSchema.optional()),
   severity: SeveritySchema,
   confidence: z.coerce.number().int().min(0).max(100),
-  evidenceSnippet: z.string().optional(),
+  evidenceSnippet: z.string().nullable().optional().transform((v) => v ?? undefined),
   attackScenario: z.string().min(1),
-  proofOfConcept: z.string().optional(),
+  proofOfConcept: z.string().nullable().optional().transform((v) => v ?? undefined),
   suggestedFix: z.string().min(1),
-  remediationPlan: z.string().optional(),
+  remediationPlan: z.string().nullable().optional().transform((v) => v ?? undefined),
   autoFixable: z.boolean().default(false),
-  sonarIssueKey: z.string().optional(),
+  sonarIssueKey: z.string().nullable().optional().transform((v) => v ?? undefined),
 });
 
 export const AuditorResponseSchema = z.object({

@@ -26,7 +26,11 @@ export const IGNORED_DIRS = new Set([
   "target",
   ".next",
   "coverage",
+  "vendor",
+  "third_party",
 ]);
+
+const VENDORED_ASSET_RE = /^(jquery|bootstrap|popper|lodash|moment|d3|chart|vue|react|angular)([.-].*)?\.js$/i;
 
 export type DiscoveredRoute = DetectedRoute;
 
@@ -181,8 +185,8 @@ export function scanRepo(
         const adapter = getAdapterForFile(entry.name);
         if (!adapter) continue;
         if (allowedLanguages && !allowedLanguages.has(adapter.id)) continue;
-        // Skip TypeScript declaration files to save tokens
-        if (entry.name.endsWith(".d.ts")) continue;
+        // Skip TypeScript declaration files and vendored/minified JS bundles to save tokens
+        if (entry.name.endsWith(".d.ts") || entry.name.endsWith(".min.js") || VENDORED_ASSET_RE.test(entry.name)) continue;
         sourceFiles.push(join(dir, entry.name));
       }
     }
