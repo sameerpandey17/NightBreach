@@ -178,9 +178,10 @@ NightBreach's anti-hallucination and precision architecture directly builds on p
 
 ## AI Tools Used
 
-- **Tirion (Primary Builder & Remediation Worker):** Primary development environment and headless defensive-remediation engineer (`tirion --prompt`).
+- **Tirion (Primary Builder & Remediation Worker):** Primary development environment , coding and headless defensive-remediation engineer (`tirion --prompt`).
 - **Future AGI Omega** (`@future-agi/omega-core`, `@future-agi/omega-sdk`, `@future-agi/omega-memory`): Multi-agent workflow orchestration & CLI subagent supervision.
-- **Antigravity / Gemini:** Assisted with architecture planning, security research synthesis, TypeScript implementation, and testing.
+- **Antigravity / Gemini:** Assisted with architecture planning, security research synthesis.
+- **google colab** used for hosting primary coding and testing model qwen 32b
 
 ---
 
