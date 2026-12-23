@@ -26,6 +26,8 @@ const ConfigSchema = z.object({
   githubToken: z.string().optional().default(""),
   githubRepo: z.string().optional().default(""),
   maxPrsPerShift: z.coerce.number().int().min(0).max(20).default(3),
+  enableCouncil: z.coerce.boolean().default(false),
+  councilMaxTrials: z.coerce.number().int().min(1).max(100).default(30),
 });
 
 export type AppConfig = z.infer<typeof ConfigSchema>;
@@ -83,6 +85,10 @@ export function loadConfig(envOverride?: NodeJS.ProcessEnv, cwd: string = proces
     githubToken: source["GITHUB_TOKEN"] || "",
     githubRepo: source["GITHUB_REPO"] || "",
     maxPrsPerShift: source["MAX_PRS_PER_SHIFT"] ?? 3,
+    enableCouncil:
+      String(source["ENABLE_COUNCIL"] ?? "").toLowerCase() === "true" ||
+      source["ENABLE_COUNCIL"] === "1",
+    councilMaxTrials: source["COUNCIL_MAX_TRIALS"] ?? 30,
   });
 
   // Hydrate LLM provider API keys from .env into process.env so Omega's runAgent finds them.

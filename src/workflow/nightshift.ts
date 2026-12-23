@@ -36,6 +36,7 @@ import {
 } from "../agents/orchestrator.js";
 import { verifyFindingsGrounding } from "../agents/verifier.js";
 import { verifyFindingsWithCritic } from "../agents/critic.js";
+import { runSecurityCouncil } from "../agents/council.js";
 import { runRemediationQueue, type RemediatorDeps } from "../agents/remediator.js";
 import { GitOps } from "../integrations/git-ops.js";
 import { openDraftPrsForGreenFixes, type DraftPrOutcome } from "../integrations/pr-creator.js";
@@ -493,13 +494,35 @@ export async function runNightshiftWorkflow(
           ragContextByFile,
           logger,
         });
-        const verifiedIds = new Set(criticResult.verified.map((f) => f.id));
 
-        checkpoint.findings = criticResult.verified;
+        // Optional Adversarial Security Council (Prosecutor + Defense + 3 blind Judges, >=2/3 KEEP)
+        let finalVerified = criticResult.verified;
+        let councilDropped: typeof criticResult.rejected = [];
+        if (config.enableCouncil && finalVerified.length > 0) {
+          logger.log(
+            "orchestrator",
+            "council.started",
+            `Convening Adversarial Security Council (2 lawyers + 3 blind judges) for ${finalVerified.length} candidate finding(s)`,
+          );
+          const councilRes = await runSecurityCouncil({
+            repoRoot: config.targetRepoPath,
+            findings: finalVerified,
+            llmClient,
+            ragContextByFile,
+            logger,
+            maxTrials: config.councilMaxTrials,
+          });
+          finalVerified = councilRes.kept;
+          councilDropped = councilRes.dropped;
+        }
+        const verifiedIds = new Set(finalVerified.map((f) => f.id));
+
+        checkpoint.findings = finalVerified;
         checkpoint.discardedFalsePositives = [
           ...grounded.rejected,
           ...triaged.discardedFalsePositives,
           ...criticResult.rejected,
+          ...councilDropped,
         ];
         checkpoint.remediationQueue = triaged.remediationQueue
           .filter((id) => verifiedIds.has(id))
@@ -509,13 +532,14 @@ export async function runNightshiftWorkflow(
         logger.log(
           "orchestrator",
           "triage.completed",
-          `Triaged ${checkpoint.findings.length} finding(s) (${triaged.duplicatesRemoved} merged, ${grounded.rejected.length} ungrounded rejected, ${criticResult.rejected.length} CoVe critic rejected, ${triaged.discardedFalsePositives.length} low-confidence dropped, ${checkpoint.remediationQueue.length} queued for auto-fix)`,
+          `Triaged ${checkpoint.findings.length} finding(s) (${triaged.duplicatesRemoved} merged, ${grounded.rejected.length} ungrounded rejected, ${criticResult.rejected.length} CoVe critic rejected, ${councilDropped.length} council dropped, ${triaged.discardedFalsePositives.length} low-confidence dropped, ${checkpoint.remediationQueue.length} queued for auto-fix)`,
           {
             meta: {
               findings: checkpoint.findings.length,
               duplicatesRemoved: triaged.duplicatesRemoved,
               ungroundedRejected: grounded.rejected.length,
               criticRejected: criticResult.rejected.length,
+              councilRejected: councilDropped.length,
               discarded: checkpoint.discardedFalsePositives.length,
               queuedForFix: checkpoint.remediationQueue.length,
             },
