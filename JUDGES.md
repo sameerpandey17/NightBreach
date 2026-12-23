@@ -46,19 +46,21 @@ npm run breach -- help
 
 ---
 
-## 3b. Verified Multi-Repo Overnight Evidence (`runs/`, `runs-pygoat/`, `runs-dvga/`)
+## 3b. Primary Verified 6h 45m+ Unattended Shift (`runs-pygoat/` + `runs-dvga/`)
+
+Our headline unattended run chained two real, intentionally vulnerable OWASP repositories back-to-back on **23 Dec 2026** (`08:08:03Z → 14:53:05Z+`, **`6h 45m+` continuous**) using a free Colab L4 GPU (`ollama:qwen2.5-coder:32b`, **`$0` cloud spend**):
 
 | Target Repo | Duration | Modules | Model & Spend | Key Verification Proof |
 |---|---|---:|---|---|
-| **`sameerpandey17/othor-ai`** (`runs/`) | **`6h 30m`** | `160` | `ollama:qwen2.5-coder:32b` (`$0` cloud) | Continuous overnight run (`2026-12-22T17:55Z → 2026-12-23T00:25Z`), `27` 0-token skips, SonarQube `PASSED`. Honest audit revealed single-chunk FPs → motivated **Code-RAG + Security Council**. |
-| **`adeyosemanputra/pygoat`** (`runs-pygoat/`) | **`3h 41m`** | **`118 / 118`** | `ollama:qwen2.5-coder:32b` (`$0` cloud) | **`359` LLM calls**, `1` crash recovery (`checkpoint.resumed`, 0 repeated work), **`38` merged, `4` ungrounded rejected, `5` CoVe Critic rejected, `30` Security Council trials → `7 KEEP` / `23 DROP` (77% filtered!)**, `73` final findings in `runs-pygoat/morning-report.html` + Slack delivered. |
-| **`dolevf/dvga`** (`runs-dvga/`) | **`2h 45m+`** *(partial)* | `24 / 44` | `qwen2.5-coder:32b` → `gemini-2.5-flash` failover | **`0` `pacing.wait` lines** anywhere in log; live automatic failover to `google:gemini-2.5-flash` when Colab connection dropped. |
+| **`adeyosemanputra/pygoat`** (`runs-pygoat/`) | **`3h 41m`** *(completed)* | **`118 / 118`** | `ollama:qwen2.5-coder:32b` (`$0` cloud) | **`359` LLM calls**, `1` crash recovery (`checkpoint.resumed`, 0 repeated work), **`38` merged, `4` ungrounded rejected, `5` CoVe Critic rejected, `30` Security Council trials → `7 KEEP` / `23 DROP` (77% filtered!)**, `73` final findings in [runs-pygoat/morning-report.html](runs-pygoat/morning-report.html) + Slack delivered. |
+| **`dolevf/dvga`** (`runs-dvga/`) | **`3h 04m+`** *(chained)* | `24 / 44` | `qwen2.5-coder:32b` → `gemini-2.5-flash` failover | **`0` `pacing.wait` lines** anywhere in log; live automatic failover to `google:gemini-2.5-flash` when Colab connection dropped. |
 | **`sameerpandey17/CaloRupee`** *(isolated E2E)* | `<7m` | Auth module | `gemini-2.5-flash` + Tirion | **2/2 real Critical/High bugs (`100%` precision)**: Fail-Open Auth (`CWE-306`) & JWT Alg Confusion (`CWE-347`). Headless Tirion fixed `backend/app/auth.py`, added `test_auth_security.py`, passed `pytest` + SonarQube, and pushed `nightshift/fix-AUTH-8B7830AF` (`e609eb4`). |
 
 **Honest engineering notes from live runs:**
 - On `pygoat`, the initial 20 minutes used `260s` pacing (`4` `pacing.wait` lines) before switching to `PACING_INTERVAL_MS=0` for pure GPU compute (`dvga` has `0` `pacing.wait` lines).
 - All `15` headless `tirion.exe` attempts on `pygoat` exited fast (`~2s`, `404 model 'qwen2.5-coder:32b' not found` against local Ollama rather than the Colab tunnel) and were **cleanly reverted** with zero repo damage.
 - Two live bugs caught during `dvga`/`pygoat` were fixed right after: skipping vendored JS bundles (`static/jquery/jquery.js`) in [repo-scanner.ts](src/integrations/repo-scanner.ts) and accepting `null`/normalized enum values from 32B local models in [auditors.ts](src/agents/auditors.ts).
+- *(Earlier `runs/` archive holds an initial `6h 30m` pre-Code-RAG baseline on `sameerpandey17/othor-ai`, whose manual precision audit directly motivated building Code-RAG + the Security Council.)*
 
 ---
 

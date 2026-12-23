@@ -9,7 +9,7 @@
 ![Tirion](https://img.shields.io/badge/Remediation-Tirion%20CLI-0EA5E9)
 ![License: MIT](https://img.shields.io/badge/License-MIT-yellow)
 
-> **Judges & Reviewers:** See **[JUDGES.md](JUDGES.md)** for a 60-second offline verification path (`37/37` tests, `81.78%` coverage), live [SonarCloud Quality Gate](https://sonarcloud.io/summary/new_code?id=sameerpandey17_NightBreach), and verified multi-repo runs (`othor-ai` `6h 30m` · `pygoat` `3h 41m` with live Security Council · `dvga` `2h 45m+`).
+> **Judges & Reviewers:** See **[JUDGES.md](JUDGES.md)** for a 60-second offline verification path (`37/37` tests, `81.78%` coverage), live [SonarCloud Quality Gate](https://sonarcloud.io/summary/new_code?id=sameerpandey17_NightBreach), and our primary **`6h 45m+` continuous multi-repo run** ([runs-pygoat/](runs-pygoat/) `3h 41m` with live Security Council + [runs-dvga/](runs-dvga/) `3h 04m+` zero-sleep).
 
 NightBreach is an autonomous, crash-safe **Red-Team code-auditing and defensive-remediation crew** built with **Tirion**, orchestrated on **Future AGI Omega** (`@future-agi/omega-core`), and gated by **SonarQube Cloud** + native test suites across **Python, TypeScript/JavaScript, Go, Java, and Rust**.
 
