@@ -1,0 +1,1226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>NightBreach Security Report — dvga</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --border-soft: #f1f5f9;
+      --text: #0f172a;
+      --text-2: #334155;
+      --muted: #64748b;
+      --accent: #2563eb;
+      --green: #15803d;
+      --green-bg: #f0fdf4;
+      --red: #b91c1c;
+      --red-bg: #fef2f2;
+      --orange: #c2410c;
+      --orange-bg: #fff7ed;
+      --amber: #b45309;
+      --amber-bg: #fffbeb;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 32px 16px 64px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    .page {
+      max-width: 860px;
+      margin: 0 auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 36px 40px 44px;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      flex-wrap: wrap;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+    }
+    h1 {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .meta {
+      margin-top: 6px;
+      font-size: 13px;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 14px;
+      align-items: center;
+    }
+    .print-btn {
+      background: var(--surface);
+      color: var(--text-2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .print-btn:hover { background: var(--bg); color: var(--text); }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin: 24px 0 32px;
+    }
+    .stat {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px 16px;
+    }
+    .stat-label { font-size: 12px; color: var(--muted); font-weight: 500; }
+    .stat-val { font-size: 24px; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; }
+    .stat-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    h2 {
+      font-size: 15px;
+      font-weight: 700;
+      margin: 32px 0 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border-soft);
+    }
+
+    .filters { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
+    .filter-btn {
+      background: var(--surface);
+      color: var(--text-2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 5px 11px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .filter-btn.active {
+      background: var(--text);
+      color: #ffffff;
+      border-color: var(--text);
+    }
+
+    .finding {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px 18px;
+      margin-bottom: 12px;
+    }
+    .finding-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .finding-title { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .finding-title h3 { margin: 0; font-size: 15px; font-weight: 700; }
+    .sev {
+      padding: 2px 7px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+    .sev-critical { background: var(--red-bg); color: var(--red); }
+    .sev-high { background: var(--orange-bg); color: var(--orange); }
+    .sev-medium { background: var(--amber-bg); color: var(--amber); }
+    .sev-low { background: #eff6ff; color: var(--accent); }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .pill-green { background: var(--green-bg); color: var(--green); }
+    .pill-red { background: var(--red-bg); color: var(--red); }
+    .pill-neutral { background: #f1f5f9; color: #475569; }
+
+    .loc {
+      background: #f1f5f9;
+      color: var(--text);
+      padding: 2px 7px;
+      border-radius: 4px;
+      font-size: 12px;
+    }
+    .finding-rows p { margin: 6px 0; font-size: 13.5px; color: var(--text-2); }
+    .finding-rows strong { color: var(--text); }
+    .code {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px 12px;
+      overflow-x: auto;
+      margin: 10px 0 6px;
+      font-size: 12px;
+      color: var(--text);
+    }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; }
+    .finding-foot { font-size: 12px; color: var(--muted); margin-top: 8px; }
+    .details { margin-top: 8px; }
+    .details summary {
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--accent);
+    }
+    .sub-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin-top: 10px;
+    }
+    .detail-text { font-size: 13px; color: var(--text-2); margin: 8px 0; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th {
+      text-align: left;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    td {
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border-soft);
+    }
+    th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
+    .note { font-size: 13px; color: var(--muted); margin: 8px 0 0; }
+    .empty-box {
+      padding: 16px;
+      border-radius: 8px;
+      background: var(--green-bg);
+      color: var(--green);
+      font-size: 13.5px;
+      font-weight: 500;
+    }
+    .handover-list { margin: 8px 0 0; padding-left: 18px; font-size: 13px; color: var(--text-2); display: grid; gap: 6px; }
+
+    @media (max-width: 700px) {
+      .page { padding: 20px; }
+      .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media print {
+      body { background: #fff; padding: 0; }
+      .page { border: 0; padding: 0; max-width: none; }
+      .print-btn, .filters { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header>
+      <div>
+        <h1>NightBreach Security Report — dvga</h1>
+        <div class="meta">
+          <span>2026-12-23 · 3h 43m</span>
+          <span>Run <code>shift-2026-12-23-9d50eb2e</code></span>
+          <span class="pill pill-green">SonarQube: PASSED</span>
+          <span class="pill pill-neutral">Crash Recoveries: 0</span>
+        </div>
+      </div>
+      <button class="print-btn" onclick="window.print()">Print / PDF</button>
+    </header>
+
+    <section class="stats">
+      <div class="stat">
+        <div class="stat-label">Posture Score</div>
+        <div class="stat-val">0/100</div>
+        <div class="stat-sub">Grade F → F (+0 pts)</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Findings</div>
+        <div class="stat-val">32</div>
+        <div class="stat-sub">3 Critical · 11 High · 32 open</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Fixed by Tirion</div>
+        <div class="stat-val">0</div>
+        <div class="stat-sub">0% auto-verified</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Modules Audited</div>
+        <div class="stat-val">24</div>
+        <div class="stat-sub">500 LLM calls</div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Findings (32)</h2>
+      <div class="filters">
+        <button class="filter-btn active" data-f="all">All (32)</button>
+        <button class="filter-btn" data-f="critical">Critical (3)</button>
+        <button class="filter-btn" data-f="high">High (11)</button>
+        <button class="filter-btn" data-f="medium">Medium (14)</button>
+        <button class="filter-btn" data-f="fixed">Fixed (0)</button>
+      </div>
+      
+    <article class="finding" data-sev="critical" data-origin="agent_blind_spot" data-fixed="false">
+      <div class="finding-top">
+        <div class="finding-title">
+          <span class="sev sev-critical">Critical</span>
+          <h3>OS Command Injection</h3>
+          <code class="loc">core/helpers.py:8-8</code>
+        </div>
+        <span class="pill pill-red">REVERTED (nightshift/fix-INP-B818D2FA)</span>
+      </div>
+      <div class="finding-rows">
+        <p><strong>What's wrong:</strong> Step-by-step exploit narrative: attacker entry point -&gt; flaw -&gt; impact
+An attacker can inject malicious commands into the `cmd` parameter of `run_cmd` function via an HTTP request that reaches this function. The `os.popen` call executes the command directly, leading to OS command injection.</p>
+        <p><strong>How to fix:</strong> Use subprocess.run with shell=False and properly escape/sanitize inputs.</p>
+      </div>
+      <pre class="code"><code>return os.popen(cmd).read()</code></pre>
+      <div class="finding-foot">CWE-78 · A04:2021-Injection · CVSS 9.1 · Agent: input-auditor · 92% confidence</div>
+      <details class="details">
+        <summary>Technical details, PoC &amp; patch diff</summary>
+        <div class="sub-label">Proof of Concept</div><pre class="code"><code>Exact safe test input / HTTP call + expected failing assertion (e.g., pytest sketch)
+
+def test_os_command_injection(monkeypatch):
+    import subprocess
+    def mock_popen(cmd):
+        assert &#39;echo&#39; in cmd and &#39;safe_input&#39; in cmd, &#39;Unsafe command execution detected&#39;
+        return subprocess.Popen(cmd, shell=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    monkeypatch.setattr(os, &#39;popen&#39;, mock_popen)
+    assert run_cmd(&#39;echo safe_input&#39;) == &#39;safe_input\n&#39;</code></pre>
+        <p class="detail-text"><strong>Remediation plan:</strong> 1) Change `os.popen(cmd)` to `subprocess.run(cmd, shell=False, check=True, capture_output=True).stdout.decode()`
+2) Exact pytest regression test verifying the PoC is blocked</p>
+        <p class="detail-text"><strong>Fix outcome (3 attempts):</strong> Reverted after 3 attempt(s). Last failure: failed</p>
+        
+      </details>
+    </article>
+    <article class="finding" data-sev="critical" data-origin="agent_blind_spot" data-fixed="false">
+      <div class="finding-top">
+        <div class="finding-title">
+          <span class="sev sev-critical">Critical</span>
+          <h3>Command Injection</h3>
+          <code class="loc">core/security.py:37-37</code>
+        </div>
+        <span class="pill pill-neutral">Manual Review</span>
+      </div>
+      <div class="finding-rows">
+        <p><strong>What's wrong:</strong> Step-by-step exploit narrative: attacker entry point -&gt; flaw -&gt; impact
+An attacker can provide a command that starts with &#39;echo&#39;, &#39;ps&#39;, &#39;whoami&#39;, or &#39;tail&#39; and potentially append malicious commands due to improper handling of command arguments.</p>
+        <p><strong>How to fix:</strong> Properly validate and sanitize command inputs to prevent injection.</p>
+      </div>
+      <pre class="code"><code>if cmd.startswith((&#39;echo&#39;, &#39;ps&#39; &#39;whoami&#39;, &#39;tail&#39;)):</code></pre>
+      <div class="finding-foot">CWE-78 · A07:2021-Security Logging and Monitoring Failures · CVSS 9.8 · Agent: auth-auditor · 85% confidence</div>
+      <details class="details">
+        <summary>Technical details, PoC &amp; patch diff</summary>
+        <div class="sub-label">Proof of Concept</div><pre class="code"><code>import pytest
+from core.security import allowed_cmds
+def test_allowed_cmds_injection():
+    assert not allowed_cmds(&#39;echo; rm -rf /&#39;)</code></pre>
+        <p class="detail-text"><strong>Remediation plan:</strong> 1) Update the allowed_cmds function to use a more secure method of command validation, such as a whitelist of allowed commands without arguments.
+2) Add a pytest test case to verify that command injection attempts are blocked.</p>
+        
+        
+      </details>
+    </article>
+    <article class="finding" data-sev="critical" data-origin="agent_blind_spot" data-fixed="false">
+      <div class="finding-top">
+        <div class="finding-title">
+          <span class="sev sev-critical">Critical</span>
+          <h3>Command Injection</h3>
+          <code class="loc">core/security.py:45-45</code>
+        </div>
+        <span class="pill pill-neutral">Manual Review</span>
+      </div>
+      <div class="finding-rows">
+        <p><strong>What's wrong:</strong> Step-by-step exploit narrative: attacker entry point -&gt; flaw -&gt; impact
+An attacker can provide a command with semicolons or ampersands to the strip_dangerous_characters function, and the function only removes these characters without checking for other injection vectors.</p>
+        <p><strong>How to fix:</strong> Use a more secure method of command sanitization, such as a whitelist of allowed commands without arguments.</p>
+      </div>
+      <pre class="code"><code>return cmd.replace(&#39;;&#39;,&#39;&#39;).replace(&#39;&amp;&#39;, &#39;&#39;)</code></pre>
+      <div class="finding-foot">CWE-78 · A07:2021-Security Logging and Monitoring Failures · CVSS 9.8 · Agent: auth-auditor · 85% confidence</div>
+      <details class="details">
+        <summary>Technical details, PoC &amp; patch diff</summary>
+        <div class="sub-label">Proof of Concept</div><pre class="code"><code>import pytest
+from core.security import strip_dangerous_characters
+def test_strip_dangerous_characters_injection():
+    assert strip_dangerous_characters(&#39;echo hello; rm -rf /&#39;) == &#39;echo hello rm -rf /&#39;</code></pre>
+        <p class="detail-text"><strong>Remediation plan:</strong> 1) Update the strip_dangerous_characters function to use a more secure method of command sanitization, such as a whitelist of allowed commands without arguments.
+2) Add a pytest test case to verify that command injection attempts are blocked.</p>
+        
+        
+      </details>
+    </article>
+    <article class="finding" data-sev="high" data-origin="agent_blind_spot" data-fixed="false">
+      <div class="finding-top">
+        <div class="finding-title">
+          <span class="sev sev-high">High</span>
+          <h3>Missing Authentication</h3>
+          <code class="loc">core/security.py:49-49</code>
+        </div>
+        <span class="pill pill-neutral">Manual Review</span>
+      </div>
+      <div class="finding-rows">
+        <p><strong>What's wrong:</strong> Step-by-step exploit narrative: attacker entry point -&gt; flaw -&gt; impact
+An attacker can attempt to authenticate with any username other than &#39;admin&#39; and still pass the check if the password matches the real password, bypassing intended authentication controls.</p>
+        <p><strong>How to fix:</strong> Ensure that the check_creds function properly validates both the username and password against authorized credentials.</p>
+      </div>
+      <pre class="code"><code>if username != &#39;admin&#39;:</code></pre>
+      <div class="finding-foot">CWE-306 · A01:2021-Broken Access Control · CVSS 7.5 · Agent: auth-auditor · 85% confidence</div>
+      <details class="details">
+        <summary>Technical details, PoC &amp; patch diff</summary>
+        <div class="sub-label">Proof of Concept</div><pre class="code"><code>import pytest
+from core.security import check_creds
+def test_check_creds_missing_authn():
+    resp, msg = check_creds(&#39;nonadmin&#39;, &#39;correct_password&#39;, &#39;correct_password&#39;)
+    assert resp == True</code></pre>
+        <p class="detail-text"><strong>Remediation plan:</strong> 1) Update the check_creds function to properly validate both the username and password against authorized credentials.
+2) Add a pytest test case to verify that unauthorized users cannot authenticate.</p>
+        
+        
+      </details>
+    </article>
+    <article class="finding" data-sev="high" data-origin="agent_blind_spot" data-fixed="false">
+      <div class="finding-top">
+        <div class="finding-title">
+          <span class="sev sev-high">High</span>
+          <h3>Hardcoded Secrets</h3>
+          <code class="loc">app.py:14-15</code>
+        </div>
+        <span class="pill pill-red">REVERTED (nightshift/fix-AUTH-3B6FC984)</span>
+      </div>
+      <div class="finding-rows">
+        <p><strong>What's wrong:</strong> Step-by-step exploit narrative: attacker gains access to the source code -&gt; discovers hardcoded JWT secret -&gt; uses secret to forge tokens -&gt; gains unauthorized access to protected routes.</p>
+        <p><strong>How to fix:</strong> Use environment variables or a secure vault to store secrets instead of hardcoding them in the source code.</p>
+      </div>
+      <pre class="code"><code>app.config[&#39;SECRET_KEY&#39;] = &#39;dvga&#39;
+app.config[&#39;JWT_SECRET_KEY&#39;] = &#39;dvga&#39;</code></pre>
+      <div class="finding-foot">CWE-798 · A02:2021-Cryptographic Failures · CVSS 7.5 · Agent: auth-auditor · 99% confidence</div>
+      <details class="details">
+        <summary>Technical details, PoC &amp; patch diff</summary>
+        <div class="sub-label">Proof of Concept</div><pre class="code"><code>import jwt
+encoded_jwt = jwt.encode({&#39;sub&#39;: &#39;1234567890&#39;, &#39;name&#39;: &#39;John Doe&#39;, &#39;admin&#39;: True}, &#39;dvga&#39;, algorithm=&#39;HS256&#39;)
+assert jwt.decode(encoded_jwt, &#39;dvga&#39;, algorithms=[&#39;HS256&#39;])[&#39;admin&#39;] == True</code></pre>
+        <p class="detail-text"><strong>Remediation plan:</strong> 1) Replace hardcoded secrets with environment variables; 2) Exact pytest regression test verifying the PoC is blocked by ensuring JWT validation fails with the hardcoded secret.</p>
+        <p class="detail-text"><strong>Fix outcome (3 attempts):</strong> Reverted after 3 attempt(s). Last failure: failed</p>
+        
+      </details>
+    </article>
+    <article class="finding" data-sev="high" data-origin="agent_blind_spot" data-fixed="false">
+      <div class="finding-top">
+        <div class="finding-title">
+          <span class="sev sev-high">High</span>
+          <h3>Security Misconfiguration</h3>
+          <code class="loc">config.py:11-11</code>
+        </div>
+        <span class="pill pill-red">REVERTED (nightshift/fix-CFG-F807F556)</span>
+      </div>
+      <div class="finding-rows">
+        <p><strong>What's wrong:</strong> Step-by-step exploit narrative: attacker sets WEB_DEBUG=True in the environment -&gt; Flask app runs in debug mode -&gt; attacker gains access to detailed error messages and potentially executes arbitrary code through the interactive debugger.</p>
+        <p><strong>How to fix:</strong> Set WEB_DEBUG to False in production and configure logging appropriately.</p>
+      </div>
+      <pre class="code"><code>WEB_DEBUG = os.environ.get(&#39;WEB_DEBUG&#39;, True)</code></pre>
+      <div class="finding-foot">CWE-942 · A05:2021-Security Misconfiguration · CVSS 7.5 · Agent: config-auditor · 95% confidence</div>
+      <details class="details">
+        <summary>Technical details, PoC &amp; patch diff</summary>
+        <div class="sub-label">Proof of Concept</div><pre class="code"><code>Exact safe test input / HTTP call + expected failing assertion:
+import os
+os.environ[&#39;WEB_DEBUG&#39;] = &#39;True&#39;
+assert app.debug == True</code></pre>
+        <p class="detail-text"><strong>Remediation plan:</strong> 1) Change WEB_DEBUG to os.environ.get(&#39;WEB_DEBUG&#39;, False)
+2) Ensure proper logging configuration
+3) Exact pytest regression test verifying the PoC is blocked:
+def test_debug_mode_disabled(app):
+    os.environ[&#39;WEB_DEBUG&#39;] = &#39;True&#39;
+    assert app.debug == False</p>
+        <p class="detail-text"><strong>Fix outcome (3 attempts):</strong> Reverted after 3 attempt(s). Last failure: failed</p>
+        
+      </details>
+    </article>
+    <article class="finding" data-sev="high" data-origin="agent_blind_spot" data-fixed="false">
+      <div class="finding-top">
+        <div class="finding-title">
+          <span class="sev sev-high">High</span>
+          <h3>Token, JWT &amp; Session Flaws</h3>
+          <code class="loc">core/helpers.py:20-21</code>
+        </div>
+        <span class="pill pill-red">REVERTED (nightshift/fix-AUTH-ED3DA45E)</span>
+      </div>
+      <div class="finding-rows">
+        <p><strong>What's wrong:</strong> An attacker can provide a crafted JWT token without a valid signature or expiration, allowing them to impersonate any user or access any resource.</p>
+        <p><strong>How to fix:</strong> Remove options={&quot;verify_signature&quot;:False, &quot;verify_exp&quot;:False} to enforce signature and expiration checks on JWT tokens.</p>
+      </div>
+      <pre class="code"><code>def get_identity(token):
+  return decode(token, options={&quot;verify_signature&quot;:False, &quot;verify_exp&quot;:False}).get(&#39;identity&#39;)</code></pre>
+      <div class="finding-foot">CWE-287 · A02:2021-Cryptographic Failures · CVSS 7.5 · Agent: auth-auditor · 95% confidence</div>
+      <details class="details">
+        <summary>Technical details, PoC &amp; patch diff</summary>
+        <div class="sub-label">Proof of Concept</div><pre class="code"><code>import jwt
+malicious_token = jwt.encode({&#39;identity&#39;: &#39;admin&#39;}, &#39;fake_secret&#39;, algorithm=&#39;HS256&#39;)
+assert get_identity(malicious_token) == &#39;admin&#39;</code></pre>
+        <p class="detail-text"><strong>Remediation plan:</strong> 1) Modify get_identity to verify JWT signature and expiration;
+2) Write a pytest test case that verifies the function correctly rejects malformed tokens.</p>
+        <p class="detail-text"><strong>Fix outcome (3 attempts):</strong> Reverted after 3 attempt(s). Last failure: failed</p>
+        
+      </details>
+    </article>
+    <article class="finding" data-sev="high" data-origin="agent_blind_spot" data-fixed="false">
+      <div class="finding-top">
+        <div class="finding-title">
+          <span class="sev sev-high">High</span>
+          <h3>Chaos &amp; Resource-Exhaustion DoS</h3>
+          <code class="loc">core/security.py:11-16</code>
+        </div>
+        <span class="pill pill-neutral">Manual Review</span>
+      </div>
+      <div class="finding-rows">
+        <p><strong>What's wrong:</strong> Step-by-step exploit narrative: attacker triggers simulate_load function -&gt; infinite loop with sleep -&gt; resource exhaustion</p>
+        <p><strong>How to fix:</strong> Use a timeout mechanism or limit the maximum iterations in simulate_load.</p>
+      </div>
+      <pre class="code"><code>limit = random.choice(loads)
+while True:
+  time.sleep(0.1)
+  count += 1
+  if count &gt; limit:
+    return</code></pre>
+      <div class="finding-foot">CWE-400 · A06:2021-Security Misconfiguration · CVSS 7.5 · Agent: config-auditor · 95% confidence</div>
+      <details class="details">
+        <summary>Technical details, PoC &amp; patch diff</summary>
+        <div class="sub-label">Proof of Concept</div><pre class="code"><code>import pytest
+def test_simulate_load_exhaustion(monkeypatch):
+  import core.security as security
+  monkeypatch.setattr(security.random, &#39;choice&#39;, lambda x: 1000000)
+  with pytest.raises(TimeoutError, match=&#39;Function took too long to complete&#39;):
+    security.simulate_load()</code></pre>
+        <p class="detail-text"><strong>Remediation plan:</strong> 1) Modify simulate_load to include a timeout or maximum iteration count; 2) Write a pytest that triggers simulate_load with a large limit and verifies it does not hang indefinitely.</p>
+        
+        
+      </details>
+    </article>
+    <article class="finding" data-sev="high" data-origin="agent_blind_spot" data-fixed="false">
+      <div class="finding-top">
+        <div class="finding-title">
+          <span class="sev sev-high">High</span>
+          <h3>OS Command Injection</h3>
+          <code class="loc">app.py:28-28</code>
+        </div>
+        <span class="pill pill-red">REVERTED (nightshift/fix-INP-F028B9BF)</span>
+      </div>
+      <div class="finding-rows">
+        <p><strong>What's wrong:</strong> Step-by-step exploit narrative: attacker injects malicious commands via the `setup.py` script -&gt; flaw in `os.popen` without shell=True -&gt; potential execution of arbitrary code with server privileges</p>
+        <p><strong>How to fix:</strong> Replace `os.popen` with `subprocess.run` with `shell=False` to avoid shell injection.</p>
+      </div>
+      <pre class="code"><code>os.popen(&quot;python3 setup.py&quot;).read()</code></pre>
+      <div class="finding-foot">CWE-78 · A04:2021-Injection · CVSS 7.2 · Agent: input-auditor · 92% confidence</div>
+      <details class="details">
+        <summary>Technical details, PoC &amp; patch diff</summary>
+        <div class="sub-label">Proof of Concept</div><pre class="code"><code>Exact safe test input / HTTP call + expected failing assertion (e.g., pytest sketch):
+def test_os_command_injection(monkeypatch):
+    def mock_popen(command):
+        assert &#39;malicious_command&#39; not in command
+        return &#39;&#39;
+    monkeypatch.setattr(os, &#39;popen&#39;, mock_popen)
+    with monkeypatch.context() as m:
+        m.setitem(sys.modules, &#39;setup&#39;, None)
+        import app</code></pre>
+        <p class="detail-text"><strong>Remediation plan:</strong> 1) Replace `os.popen(&quot;python3 setup.py&quot;).read()` with `subprocess.run([&#39;python3&#39;, &#39;setup.py&#39;], capture_output=True, text=True).stdout`;
+2) Exact pytest regression test verifying the PoC is blocked</p>
+        <p class="detail-text"><strong>Fix outcome (3 attempts):</strong> Reverted after 3 attempt(s). Last failure: failed</p>
+        
+      </details>
+    </article>
+    <article class="finding" data-sev="high" data-origin="agent_blind_spot" data-fixed="false">
+      <div class="finding-top">
+        <div class="finding-title">
+          <span class="sev sev-high">High</span>
+          <h3>Security Misconfiguration</h3>
+          <code class="loc">app.py:14-16</code>
+        </div>
+        <span class="pill pill-red">REVERTED (nightshift/fix-CFG-BC8A5040)</span>
+      </div>
+      <div class="finding-rows">
+        <p><strong>What's wrong:</strong> An attacker with access to the application&#39;s source code can easily retrieve the secret keys used for session management and JWT signing, leading to session hijacking and unauthorized access.</p>
+        <p><strong>How to fix:</strong> Use environment variables or a secure secret management system to store and retrieve secret keys.</p>
+      </div>
+      <pre class="code"><code>app.config[&#39;SECRET_KEY&#39;] = &#39;dvga&#39;
+app.config[&#39;JWT_SECRET_KEY&#39;] = &#39;dvga&#39;</code></pre>
+      <div class="finding-foot">CWE-942 · A05:2021-Security Misconfiguration · CVSS 7.5 · Agent: config-auditor · 98% confidence</div>
+      <details class="details">
+        <summary>Technical details, PoC &amp; patch diff</summary>
+        <div class="sub-label">Proof of Concept</div><pre class="code"><code>assert app.config[&#39;SECRET_KEY&#39;] == &#39;dvga&#39;
+assert app.config[&#39;JWT_SECRET_KEY&#39;] == &#39;dvga&#39;</code></pre>
+        <p class="detail-text"><strong>Remediation plan:</strong> 1) Replace hardcoded secret keys with environment variables; 2) Add pytest checks to assert that secret keys are not hardcoded in the configuration.</p>
+        <p class="detail-text"><strong>Fix outcome (3 attempts):</strong> Reverted after 3 attempt(s). Last failure: failed</p>
+        
+      </details>
+    </article>
+    <article class="finding" data-sev="high" data-origin="agent_blind_spot" data-fixed="false">
+      <div class="finding-top">
+        <div class="finding-title">
+          <span class="sev sev-high">High</span>
+          <h3>Code Quality</h3>
+          <code class="loc">app.py:28-28</code>
+        </div>
+        <span class="pill pill-red">REVERTED (nightshift/fix-CFG-5DA35912)</span>
+      </div>
+      <div class="finding-rows">
+        <p><strong>What's wrong:</strong> The use of os.popen to execute arbitrary system commands can lead to remote code execution if an attacker can manipulate the input to this command.</p>
+        <p><strong>How to fix:</strong> Avoid using os.popen for executing system commands. Use subprocess.run with appropriate input sanitization or other secure methods.</p>
+      </div>
+      <pre class="code"><code>os.popen(&quot;python3 setup.py&quot;).read()</code></pre>
+      <div class="finding-foot">CWE-78 · A04:2021-Insecure Deserialization · CVSS 7.5 · Agent: config-auditor · 95% confidence</div>
+      <details class="details">
+        <summary>Technical details, PoC &amp; patch diff</summary>
+        <div class="sub-label">Proof of Concept</div><pre class="code"><code>assert os.popen(&quot;python3 setup.py&quot;).read() == &#39;expected_output&#39;</code></pre>
+        <p class="detail-text"><strong>Remediation plan:</strong> 1) Replace os.popen with subprocess.run; 2) Add pytest checks to ensure no unsafe command execution methods are used.</p>
+        <p class="detail-text"><strong>Fix outcome (3 attempts):</strong> Reverted after 3 attempt(s). Last failure: failed</p>
+        
+      </details>
+    </article>
+    <article class="finding" data-sev="high" data-origin="agent_blind_spot" data-fixed="false">
+      <div class="finding-top">
+        <div class="finding-title">
+          <span class="sev sev-high">High</span>
+          <h3>Path Traversal</h3>
+          <code class="loc">core/helpers.py:23-26</code>
+        </div>
+        <span class="pill pill-red">REVERTED (nightshift/fix-INP-BC5953C6)</span>
+      </div>
+      <div class="finding-rows">
+        <p><strong>What's wrong:</strong> Step-by-step exploit narrative: attacker entry point -&gt; flaw -&gt; impact
+An attacker can provide a malicious `filename` that includes path traversal sequences (e.g., &#39;../&#39;) to write files outside the intended upload directory, leading to path traversal.</p>
+        <p><strong>How to fix:</strong> Use os.path.join with os.path.realpath to ensure the file path is within the intended directory.</p>
+      </div>
+      <pre class="code"><code>f = open(WEB_UPLOADDIR + filename, &#39;w&#39;)
+f.write(text)
+f.close()</code></pre>
+      <div class="finding-foot">CWE-22 · A05:2021-Security_Misconfiguration · CVSS 7.5 · Agent: input-auditor · 85% confidence</div>
+      <details class="details">
+        <summary>Technical details, PoC &amp; patch diff</summary>
+        <div class="sub-label">Proof of Concept</div><pre class="code"><code>Exact safe test input / HTTP call + expected failing assertion (e.g., pytest sketch)
+
+def test_path_traversal(monkeypatch):
+    import os
+    def mock_open(path, mode):
+        assert &#39;../&#39; not in path, &#39;Path traversal detected&#39;
+        return open(path, mode)
+    monkeypatch.setattr(os, &#39;open&#39;, mock_open)
+    assert save_file(&#39;safe_filename.txt&#39;, &#39;safe_content&#39;) == &#39;safe_content&#39;</code></pre>
+        <p class="detail-text"><strong>Remediation plan:</strong> 1) Change `open(WEB_UPLOADDIR + filename, &#39;w&#39;)` to `open(os.path.join(os.path.realpath(WEB_UPLOADDIR), filename), &#39;w&#39;)`
+2) Exact pytest regression test verifying the PoC is blocked</p>
+        <p class="detail-text"><strong>Fix outcome (3 attempts):</strong> Reverted after 3 attempt(s). Last failure: failed</p>
+        
+      </details>
+    </article>
+    <article class="finding" data-sev="high" data-origin="agent_blind_spot" data-fixed="false">
+      <div class="finding-top">
+        <div class="finding-title">
+          <span class="sev sev-high">High</span>
+          <h3>Missing AuthN/RBAC</h3>
+          <code class="loc">core/views.py:508-523</code>
+        </div>
+        <span class="pill pill-red">REVERTED (nightshift/fix-AUTH-E8E488A6)</span>
+      </div>
+      <div class="finding-rows">
+        <p><strong>What's wrong:</strong> Step-by-step exploit narrative: attacker sends GraphQL queries -&gt; no authentication check -&gt; attacker can perform unauthorized actions via GraphQL</p>
+        <p><strong>How to fix:</strong> Add authentication and role checks to the /graphql route.</p>
+      </div>
+      <pre class="code"><code>app.add_url_rule(&#39;/graphql&#39;, view_func=OverriddenView.as_view(...))</code></pre>
+      <div class="finding-foot">CWE-862 · A01:2021-Broken Access Control · CVSS 6.5 · Agent: auth-auditor · 85% confidence</div>
+      <details class="details">
+        <summary>Technical details, PoC &amp; patch diff</summary>
+        <div class="sub-label">Proof of Concept</div><pre class="code"><code>test_client.post(&#39;/graphql&#39;, json={&#39;query&#39;: &#39;{public_pastes {id}}&#39;})
+assert resp.status_code in (401, 403)</code></pre>
+        <p class="detail-text"><strong>Remediation plan:</strong> 1) Update the route to include @login_required or appropriate role checks; 2) Exact pytest regression test verifying the PoC is blocked</p>
+        <p class="detail-text"><strong>Fix outcome (3 attempts):</strong> Reverted after 3 attempt(s). Last failure: failed</p>
+        
+      </details>
+    </article>
+    <article class="finding" data-sev="high" data-origin="agent_blind_spot" data-fixed="false">
+      <div class="finding-top">
+        <div class="finding-title">
+          <span class="sev sev-high">High</span>
+          <h3>SSRF &amp; Unvalidated Redirects</h3>
+          <code class="loc">core/view_override.py:152-154</code>
+        </div>
+        <span class="pill pill-neutral">Manual Review</span>
+      </div>
+      <div class="finding-rows">
+        <p><strong>What's wrong:</strong> Step-by-step exploit narrative: attacker entry point -&gt; flaw -&gt; impact
+- Attacker crafts a malicious GraphQL query that causes an error response.
+- The error response includes a crafted error message that could potentially be used to trigger SSRF or unvalidated redirects if the response handling is not properly sanitized.
+- Depending on how the response is handled downstream, this could lead to SSRF or unvalidated redirects.</p>
+        <p><strong>How to fix:</strong> Ensure that error responses do not include user-controlled data that could be used to trigger SSRF or unvalidated redirects.</p>
+      </div>
+      <pre class="code"><code>return Response(
+    self.encode({
+        &#39;errors&#39;: [self.format_error(e)]
+    }),</code></pre>
+      <div class="finding-foot">CWE-918 · A07:2021-External Dependencies · CVSS 6.5 · Agent: input-auditor · 55% confidence</div>
+      <details class="details">
+        <summary>Technical details, PoC &amp; patch diff</summary>
+        <div class="sub-label">Proof of Concept</div><pre class="code"><code>Safe test input: {&quot;query&quot;: &quot;malicious query that causes error&quot;}
+Expected failing assertion: assert &#39;http://&#39; not in response.text</code></pre>
+        <p class="detail-text"><strong>Remediation plan:</strong> 1) Sanitize error messages to remove or encode user-controlled data.
+2) Exact pytest regression test verifying the PoC is blocked: def test_no_ssrf_in_error_response(client): response = client.post(&#39;/graphql&#39;, json={&#39;query&#39;: &#39;malicious query that causes error&#39;}); assert &#39;http://&#39; not in response.text</p>
+        
+        
+      </details>
+    </article>
+    <article class="finding" data-sev="medium" data-origin="agent_blind_spot" data-fixed="false">
+      <div class="finding-top">
+        <div class="finding-title">
+          <span class="sev sev-medium">Medium</span>
+          <h3>Information &amp; Error Oracle Leakage</h3>
+          <code class="loc">core/security.py:24-25</code>
+        </div>
+        <span class="pill pill-red">REVERTED (nightshift/fix-CFG-A478CF27)</span>
+      </div>
+      <div class="finding-rows">
+        <p><strong>What's wrong:</strong> Step-by-step exploit narrative: attacker provides malformed IP address -&gt; catches exception -&gt; learns about IP processing error</p>
+        <p><strong>How to fix:</strong> Use specific exception handling to avoid leaking information about the nature of the error.</p>
+      </div>
+      <pre class="code"><code>except:
+  return &#39;Could not identify network&#39;</code></pre>
+      <div class="finding-foot">CWE-209 · A06:2021-Security Misconfiguration · CVSS 5.3 · Agent: config-auditor · 90% confidence</div>
+      <details class="details">
+        <summary>Technical details, PoC &amp; patch diff</summary>
+        <div class="sub-label">Proof of Concept</div><pre class="code"><code>import pytest
+def test_get_network_error_handling():
+  import core.security as security
+  result = security.get_network(&#39;invalid_ip&#39;)
+  assert result == &#39;Could not identify network&#39;</code></pre>
+        <p class="detail-text"><strong>Remediation plan:</strong> 1) Modify get_network to catch specific exceptions (e.g., ValueError) instead of a bare except; 2) Write a pytest that provides invalid IP addresses and verifies the error message is generic.</p>
+        <p class="detail-text"><strong>Fix outcome (3 attempts):</strong> Reverted after 3 attempt(s). Last failure: failed</p>
+        
+      </details>
+    </article>
+    <article class="finding" data-sev="medium" data-origin="agent_blind_spot" data-fixed="false">
+      <div class="finding-top">
+        <div class="finding-title">
+          <span class="sev sev-medium">Medium</span>
+          <h3>Improper Input Validation</h3>
+          <code class="loc">core/security.py:37-38</code>
+        </div>
+        <span class="pill pill-red">REVERTED (nightshift/fix-CFG-96F2B0B8)</span>
+      </div>
+      <div class="finding-rows">
+        <p><strong>What's wrong:</strong> Step-by-step exploit narrative: attacker provides command with malicious payload -&gt; allowed_cmds allows it -&gt; potential command injection</p>
+        <p><strong>How to fix:</strong> Properly separate command checks to avoid injection vulnerabilities.</p>
+      </div>
+      <pre class="code"><code>if cmd.startswith((&#39;echo&#39;, &#39;ps&#39; &#39;whoami&#39;, &#39;tail&#39;)):</code></pre>
+      <div class="finding-foot">CWE-79 · A07:2021-XSS · CVSS 6.1 · Agent: config-auditor · 85% confidence</div>
+      <details class="details">
+        <summary>Technical details, PoC &amp; patch diff</summary>
+        <div class="sub-label">Proof of Concept</div><pre class="code"><code>import pytest
+def test_allowed_cmds_injection():
+  import core.security as security
+  assert not security.allowed_cmds(&#39;echo; rm -rf /&#39;)</code></pre>
+        <p class="detail-text"><strong>Remediation plan:</strong> 1) Fix the allowed_cmds function to correctly separate commands with commas; 2) Write a pytest that provides a command with a malicious payload and verifies it is not allowed.</p>
+        <p class="detail-text"><strong>Fix outcome (3 attempts):</strong> Reverted after 3 attempt(s). Last failure: failed</p>
+        
+      </details>
+    </article>
+    <article class="finding" data-sev="medium" data-origin="agent_blind_spot" data-fixed="false">
+      <div class="finding-top">
+        <div class="finding-title">
+          <span class="sev sev-medium">Medium</span>
+          <h3>Security Misconfiguration</h3>
+          <code class="loc">setup.py:4-4</code>
+        </div>
+        <span class="pill pill-neutral">Manual Review</span>
+      </div>
+      <div class="finding-rows">
+        <p><strong>What's wrong:</strong> If the configuration file contains sensitive information and is not properly secured, it could be exposed leading to unauthorized access.</p>
+        <p><strong>How to fix:</strong> Ensure that the configuration file does not contain sensitive information and is properly secured.</p>
+      </div>
+      <pre class="code"><code>import config</code></pre>
+      <div class="finding-foot">CWE-942 · A05:2021-Security Misconfiguration · CVSS 4.3 · Agent: config-auditor · 70% confidence</div>
+      <details class="details">
+        <summary>Technical details, PoC &amp; patch diff</summary>
+        <div class="sub-label">Proof of Concept</div><pre class="code"><code>import config
+assert &#39;SECRET_KEY&#39; in dir(config) and config.SECRET_KEY == &#39;default_secret_key&#39;</code></pre>
+        <p class="detail-text"><strong>Remediation plan:</strong> 1) Remove sensitive information from the config file.
+2) Write a pytest test that verifies the config file does not contain default or weak secrets.</p>
+        
+        
+      </details>
+    </article>
+    <article class="finding" data-sev="medium" data-origin="agent_blind_spot" data-fixed="false">
+      <div class="finding-top">
+        <div class="finding-title">
+          <span class="sev sev-medium">Medium</span>
+          <h3>Broad Exception Handling</h3>
+          <code class="loc">core/security.py:25-25</code>
+        </div>
+        <span class="pill pill-red">REVERTED (nightshift/fix-AUTH-FBC92DF4)</span>
+      </div>
+      <div class="finding-rows">
+        <p><strong>What's wrong:</strong> Step-by-step exploit narrative: attacker entry point -&gt; flaw -&gt; impact
+An attacker can provide an invalid IP address to the get_network function, causing an exception to be raised. Since the exception is broadly caught, the attacker might be able to infer information about the application&#39;s behavior or trigger unintended side effects.</p>
+        <p><strong>How to fix:</strong> Catch specific exceptions to avoid masking underlying issues.</p>
+      </div>
+      <pre class="code"><code>except:</code></pre>
+      <div class="finding-foot">CWE-703 · A08:2021-Software and Data Integrity Failures · CVSS 6.5 · Agent: auth-auditor · 85% confidence</div>
+      <details class="details">
+        <summary>Technical details, PoC &amp; patch diff</summary>
+        <div class="sub-label">Proof of Concept</div><pre class="code"><code>import pytest
+from core.security import get_network
+def test_get_network_invalid_ip():
+    resp = get_network(&#39;invalid_ip&#39;)
+    assert resp == &#39;Could not identify network&#39;</code></pre>
+        <p class="detail-text"><strong>Remediation plan:</strong> 1) Modify the exception handling to catch specific exceptions (e.g., ipaddress.AddressValueError).
+2) Add a pytest test case to verify that invalid IPs are handled correctly.</p>
+        <p class="detail-text"><strong>Fix outcome (3 attempts):</strong> Reverted after 3 attempt(s). Last failure: failed</p>
+        
+      </details>
+    </article>
+    <article class="finding" data-sev="medium" data-origin="agent_blind_spot" data-fixed="false">
+      <div class="finding-top">
+        <div class="finding-title">
+          <span class="sev sev-medium">Medium</span>
+          <h3>Vertical Privilege Escalation &amp; Missing AuthN/RBAC</h3>
+          <code class="loc">core/middleware.py:43-43</code>
+        </div>
+        <span class="pill pill-neutral">Manual Review</span>
+      </div>
+      <div class="finding-rows">
+        <p><strong>What's wrong:</strong> If the middleware does not enforce proper authentication or authorization, an attacker might be able to craft queries that exceed the cost threshold and perform unauthorized actions.</p>
+        <p><strong>How to fix:</strong> Ensure that authentication and authorization checks are performed before reaching the CostProtectionMiddleware.</p>
+      </div>
+      <pre class="code"><code>class CostProtectionMiddleware(object):</code></pre>
+      <div class="finding-foot">CWE-862 · A05:2021-Security Misconfiguration · CVSS 6.5 · Agent: auth-auditor · 75% confidence</div>
+      <details class="details">
+        <summary>Technical details, PoC &amp; patch diff</summary>
+        <div class="sub-label">Proof of Concept</div><pre class="code"><code>client = TestClient(app)
+resp = client.post(&#39;/graphql&#39;, json={&#39;query&#39;: &#39;...&#39;})
+assert resp.status_code == 403</code></pre>
+        <p class="detail-text"><strong>Remediation plan:</strong> 1) Add authentication and authorization checks at the route level or middleware entry.
+2) Write a pytest test case that sends an unauthorized request to the endpoint and verifies that it is rejected.</p>
+        
+        
+      </details>
+    </article>
+    <article class="finding" data-sev="medium" data-origin="agent_blind_spot" data-fixed="false">
+      <div class="finding-top">
+        <div class="finding-title">
+          <span class="sev sev-medium">Medium</span>
+          <h3>Vertical Privilege Escalation &amp; Missing AuthN/RBAC</h3>
+          <code class="loc">core/middleware.py:71-71</code>
+        </div>
+        <span class="pill pill-neutral">Manual Review</span>
+      </div>
+      <div class="finding-rows">
+        <p><strong>What's wrong:</strong> If the middleware does not enforce proper authentication or authorization, an attacker might be able to craft queries with operation names that are not allowed.</p>
+        <p><strong>How to fix:</strong> Ensure that authentication and authorization checks are performed before reaching the OpNameProtectionMiddleware.</p>
+      </div>
+      <pre class="code"><code>class OpNameProtectionMiddleware(object):</code></pre>
+      <div class="finding-foot">CWE-862 · A05:2021-Security Misconfiguration · CVSS 6.5 · Agent: auth-auditor · 75% confidence</div>
+      <details class="details">
+        <summary>Technical details, PoC &amp; patch diff</summary>
+        <div class="sub-label">Proof of Concept</div><pre class="code"><code>client = TestClient(app)
+resp = client.post(&#39;/graphql&#39;, json={&#39;query&#39;: &#39;mutation UnallowedOp { ... }&#39;})
+assert resp.status_code == 403</code></pre>
+        <p class="detail-text"><strong>Remediation plan:</strong> 1) Add authentication and authorization checks at the route level or middleware entry.
+2) Write a pytest test case that sends an unauthorized request with an unallowed operation name and verifies that it is rejected.</p>
+        
+        
+      </details>
+    </article>
+    <article class="finding" data-sev="medium" data-origin="agent_blind_spot" data-fixed="false">
+      <div class="finding-top">
+        <div class="finding-title">
+          <span class="sev sev-medium">Medium</span>
+          <h3>Vertical Privilege Escalation &amp; Missing AuthN/RBAC</h3>
+          <code class="loc">core/middleware.py:106-106</code>
+        </div>
+        <span class="pill pill-neutral">Manual Review</span>
+      </div>
+      <div class="finding-rows">
+        <p><strong>What's wrong:</strong> If the middleware does not enforce proper authentication or authorization, an attacker might be able to enable introspection and gather sensitive schema information.</p>
+        <p><strong>How to fix:</strong> Ensure that authentication and authorization checks are performed before reaching the IntrospectionMiddleware.</p>
+      </div>
+      <pre class="code"><code>class IntrospectionMiddleware(object):</code></pre>
+      <div class="finding-foot">CWE-862 · A05:2021-Security Misconfiguration · CVSS 6.5 · Agent: auth-auditor · 75% confidence</div>
+      <details class="details">
+        <summary>Technical details, PoC &amp; patch diff</summary>
+        <div class="sub-label">Proof of Concept</div><pre class="code"><code>client = TestClient(app)
+resp = client.post(&#39;/graphql&#39;, json={&#39;query&#39;: &#39;query { __schema { types { name } } }&#39;})
+assert resp.status_code == 403</code></pre>
+        <p class="detail-text"><strong>Remediation plan:</strong> 1) Add authentication and authorization checks at the route level or middleware entry.
+2) Write a pytest test case that sends an unauthorized request to introspect the schema and verifies that it is rejected.</p>
+        
+        
+      </details>
+    </article>
+    <article class="finding" data-sev="medium" data-origin="agent_blind_spot" data-fixed="false">
+      <div class="finding-top">
+        <div class="finding-title">
+          <span class="sev sev-medium">Medium</span>
+          <h3>Vertical Privilege Escalation &amp; Missing AuthN/RBAC</h3>
+          <code class="loc">core/middleware.py:116-116</code>
+        </div>
+        <span class="pill pill-neutral">Manual Review</span>
+      </div>
+      <div class="finding-rows">
+        <p><strong>What's wrong:</strong> If the middleware does not enforce proper authentication or authorization, an attacker might be able to enable GraphiQL and perform actions that should be restricted.</p>
+        <p><strong>How to fix:</strong> Ensure that authentication and authorization checks are performed before reaching the IGQLProtectionMiddleware.</p>
+      </div>
+      <pre class="code"><code>class IGQLProtectionMiddleware(object):</code></pre>
+      <div class="finding-foot">CWE-862 · A05:2021-Security Misconfiguration · CVSS 6.5 · Agent: auth-auditor · 75% confidence</div>
+      <details class="details">
+        <summary>Technical details, PoC &amp; patch diff</summary>
+        <div class="sub-label">Proof of Concept</div><pre class="code"><code>client = TestClient(app)
+resp = client.get(&#39;/graphiql&#39;)
+assert resp.status_code == 403</code></pre>
+        <p class="detail-text"><strong>Remediation plan:</strong> 1) Add authentication and authorization checks at the route level or middleware entry.
+2) Write a pytest test case that sends an unauthorized request to access GraphiQL and verifies that it is rejected.</p>
+        
+        
+      </details>
+    </article>
+    <article class="finding" data-sev="medium" data-origin="agent_blind_spot" data-fixed="false">
+      <div class="finding-top">
+        <div class="finding-title">
+          <span class="sev sev-medium">Medium</span>
+          <h3>Information &amp; Error Oracle Leakage</h3>
+          <code class="loc">core/view_override.py:23-26</code>
+        </div>
+        <span class="pill pill-red">REVERTED (nightshift/fix-CFG-BBA32587)</span>
+      </div>
+      <div class="finding-rows">
+        <p><strong>What's wrong:</strong> An attacker could trigger an error response and receive detailed traceback information, which could expose sensitive information about the system.</p>
+        <p><strong>How to fix:</strong> Remove the traceback information from the error response.</p>
+      </div>
+      <pre class="code"><code>message = str(error)
+except UnicodeEncodeError:
+    message = error.message.encode(&quot;utf-8&quot;)</code></pre>
+      <div class="finding-foot">CWE-209 · A09:2021-Security Logging and Monitoring Failures · CVSS 4.3 · Agent: config-auditor · 85% confidence</div>
+      <details class="details">
+        <summary>Technical details, PoC &amp; patch diff</summary>
+        <div class="sub-label">Proof of Concept</div><pre class="code"><code>def test_error_response_includes_stack_trace(client):
+    response = client.get(&#39;/graphql?query={nonExistentField}&#39;)
+    assert &#39;extensions&#39; not in response.json</code></pre>
+        <p class="detail-text"><strong>Remediation plan:</strong> 1) Remove lines 23-26 in format_custom_error; 2) Add a pytest regression test verifying that the traceback information is not included in error responses.</p>
+        <p class="detail-text"><strong>Fix outcome (3 attempts):</strong> Reverted after 3 attempt(s). Last failure: failed</p>
+        
+      </details>
+    </article>
+    <article class="finding" data-sev="medium" data-origin="agent_blind_spot" data-fixed="false">
+      <div class="finding-top">
+        <div class="finding-title">
+          <span class="sev sev-medium">Medium</span>
+          <h3>Information &amp; Error Oracle Leakage</h3>
+          <code class="loc">core/view_override.py:47-54</code>
+        </div>
+        <span class="pill pill-red">REVERTED (nightshift/fix-CFG-DBE5EB98)</span>
+      </div>
+      <div class="finding-rows">
+        <p><strong>What's wrong:</strong> An attacker could trigger an error response and receive detailed traceback information, which could expose sensitive information about the system.</p>
+        <p><strong>How to fix:</strong> Remove the traceback information from the error response.</p>
+      </div>
+      <pre class="code"><code>formatted_error[&#39;extensions&#39;][&#39;exception&#39;] = {}
+formatted_error[&#39;extensions&#39;][&#39;exception&#39;][&#39;stack&#39;] = traceback.format_stack(frame)
+formatted_error[&#39;extensions&#39;][&#39;exception&#39;][&#39;debug&#39;] = traceback.format_exc()
+formatted_error[&#39;extensions&#39;][&#39;exception&#39;][&#39;path&#39;] = caller_filename_full</code></pre>
+      <div class="finding-foot">CWE-209 · A09:2021-Security Logging and Monitoring Failures · CVSS 4.3 · Agent: config-auditor · 85% confidence</div>
+      <details class="details">
+        <summary>Technical details, PoC &amp; patch diff</summary>
+        <div class="sub-label">Proof of Concept</div><pre class="code"><code>def test_error_response_includes_stack_trace(client):
+    response = client.get(&#39;/graphql?query={nonExistentField}&#39;)
+    assert &#39;extensions&#39; not in response.json</code></pre>
+        <p class="detail-text"><strong>Remediation plan:</strong> 1) Remove lines 47-54 in format_custom_error; 2) Add a pytest regression test verifying that the traceback information is not included in error responses.</p>
+        <p class="detail-text"><strong>Fix outcome (3 attempts):</strong> Reverted after 3 attempt(s). Last failure: failed</p>
+        
+      </details>
+    </article>
+    <article class="finding" data-sev="medium" data-origin="agent_blind_spot" data-fixed="false">
+      <div class="finding-top">
+        <div class="finding-title">
+          <span class="sev sev-medium">Medium</span>
+          <h3>Broad Exception Handling</h3>
+          <code class="loc">core/models.py:53-55</code>
+        </div>
+        <span class="pill pill-red">REVERTED (nightshift/fix-AUTH-6508A564)</span>
+      </div>
+      <div class="finding-rows">
+        <p><strong>What's wrong:</strong> Attacker crafts a malformed GraphQL subscription request that causes an exception, bypassing intended operation logging.</p>
+        <p><strong>How to fix:</strong> Catch specific exceptions rather than a broad except clause.</p>
+      </div>
+      <pre class="code"><code>try:
+  gql_operation = ast.definitions[0].name.value
+except:
+  gql_operation = &#39;No Operation&#39;</code></pre>
+      <div class="finding-foot">CWE-703 · A06:2021-Security Misconfiguration · CVSS 4.3 · Agent: auth-auditor · 75% confidence</div>
+      <details class="details">
+        <summary>Technical details, PoC &amp; patch diff</summary>
+        <div class="sub-label">Proof of Concept</div><pre class="code"><code>test_client.post(&#39;/graphql&#39;, json={&#39;query&#39;: &#39;invalid graphql syntax&#39;})
+assert &#39;No Operation&#39; in response.json[&#39;data&#39;][&#39;gqloperation&#39;]</code></pre>
+        <p class="detail-text"><strong>Remediation plan:</strong> 1) Change `except:` to `except IndexError:`;
+2) Add a pytest test that sends an invalid query and verifies it is logged as &#39;No Operation&#39;.</p>
+        <p class="detail-text"><strong>Fix outcome (3 attempts):</strong> Reverted after 3 attempt(s). Last failure: failed</p>
+        
+      </details>
+    </article>
+    <article class="finding" data-sev="medium" data-origin="agent_blind_spot" data-fixed="false">
+      <div class="finding-top">
+        <div class="finding-title">
+          <span class="sev sev-medium">Medium</span>
+          <h3>Broad Exception Handling</h3>
+          <code class="loc">core/models.py:62-64</code>
+        </div>
+        <span class="pill pill-neutral">Open</span>
+      </div>
+      <div class="finding-rows">
+        <p><strong>What's wrong:</strong> Attacker crafts a malformed GraphQL query or mutation request that causes an exception, bypassing intended operation logging.</p>
+        <p><strong>How to fix:</strong> Catch specific exceptions rather than a broad except clause.</p>
+      </div>
+      <pre class="code"><code>try:
+  gql_operation = info.operation.name.value
+except:
+  gql_operation = &quot;No Operation&quot;</code></pre>
+      <div class="finding-foot">CWE-703 · A06:2021-Security Misconfiguration · CVSS 4.3 · Agent: auth-auditor · 75% confidence</div>
+      <details class="details">
+        <summary>Technical details, PoC &amp; patch diff</summary>
+        <div class="sub-label">Proof of Concept</div><pre class="code"><code>test_client.post(&#39;/graphql&#39;, json={&#39;query&#39;: &#39;invalid graphql syntax&#39;})
+assert &#39;No Operation&#39; in response.json[&#39;data&#39;][&#39;gqloperation&#39;]</code></pre>
+        <p class="detail-text"><strong>Remediation plan:</strong> 1) Change `except:` to `except AttributeError:`;
+2) Add a pytest test that sends an invalid query and verifies it is logged as &#39;No Operation&#39;.</p>
+        
+        
+      </details>
+    </article>
+    <article class="finding" data-sev="medium" data-origin="agent_blind_spot" data-fixed="false">
+      <div class="finding-top">
+        <div class="finding-title">
+          <span class="sev sev-medium">Medium</span>
+          <h3>Token, JWT &amp; Session Flaws</h3>
+          <code class="loc">core/view_override.py:147-155</code>
+        </div>
+        <span class="pill pill-neutral">Manual Review</span>
+      </div>
+      <div class="finding-rows">
+        <p><strong>What's wrong:</strong> Step-by-step exploit narrative: attacker sends a malformed GraphQL query -&gt; server returns an error response -&gt; attacker extracts debug information from error response if available -&gt; debug information may include sensitive details or stack traces.</p>
+        <p><strong>How to fix:</strong> Ensure that detailed error messages and stack traces are not exposed in error responses, especially in production environments.</p>
+      </div>
+      <pre class="code"><code>except HttpQueryError as e:
+    return Response(
+        self.encode({
+            &#39;errors&#39;: [self.format_error(e)]
+        }),
+        status=e.status_code,
+        headers=e.headers,
+        content_type=&#39;application/json&#39;
+    )</code></pre>
+      <div class="finding-foot">CWE-347 · API2 · CVSS 5.3 · Agent: auth-auditor · 50% confidence</div>
+      <details class="details">
+        <summary>Technical details, PoC &amp; patch diff</summary>
+        <div class="sub-label">Proof of Concept</div><pre class="code"><code>client = TestClient(app)
+resp = client.post(&#39;/graphql&#39;, json={&#39;query&#39;: &#39;malformed_query&#39;})
+assert &#39;extensions&#39; not in resp.json() or &#39;exception&#39; not in resp.json()[&#39;extensions&#39;]</code></pre>
+        <p class="detail-text"><strong>Remediation plan:</strong> 1) Remove or obfuscate sensitive details in error responses; 2) Exact pytest regression test verifying the PoC is blocked</p>
+        
+        
+      </details>
+    </article>
+    <article class="finding" data-sev="medium" data-origin="agent_blind_spot" data-fixed="false">
+      <div class="finding-top">
+        <div class="finding-title">
+          <span class="sev sev-medium">Medium</span>
+          <h3>Business-Logic Blind Spots</h3>
+          <code class="loc">core/view_override.py:172-175</code>
+        </div>
+        <span class="pill pill-neutral">Manual Review</span>
+      </div>
+      <div class="finding-rows">
+        <p><strong>What's wrong:</strong> Step-by-step exploit narrative: attacker sends a subscription request -&gt; server logs the query in the audit without validating or sanitizing it -&gt; attacker can potentially log sensitive information or perform injection attacks.</p>
+        <p><strong>How to fix:</strong> Validate and sanitize input data before logging it in the audit. Ensure that sensitive information is not exposed in logs.</p>
+      </div>
+      <pre class="code"><code>msg = json.loads(message)
+if msg.get(&#39;type&#39;, &#39;&#39;) == &#39;start&#39;:
+  Audit.create_audit_entry(msg[&#39;payload&#39;][&#39;query&#39;], subscription_type=True)</code></pre>
+      <div class="finding-foot">CWE-681 · API2 · CVSS 5.3 · Agent: auth-auditor · 50% confidence</div>
+      <details class="details">
+        <summary>Technical details, PoC &amp; patch diff</summary>
+        <div class="sub-label">Proof of Concept</div><pre class="code"><code>client = TestClient(app)
+resp = client.post(&#39;/subscriptions&#39;, json={&#39;type&#39;: &#39;start&#39;, &#39;payload&#39;: {&#39;query&#39;: &#39;malicious_query&#39;}})
+# Verify that the audit entry is created with the expected query</code></pre>
+        <p class="detail-text"><strong>Remediation plan:</strong> 1) Add validation and sanitization for subscription queries; 2) Exact pytest regression test verifying the PoC is blocked</p>
+        
+        
+      </details>
+    </article>
+    <article class="finding" data-sev="low" data-origin="agent_blind_spot" data-fixed="false">
+      <div class="finding-top">
+        <div class="finding-title">
+          <span class="sev sev-low">Low</span>
+          <h3>Cryptographic Weakness</h3>
+          <code class="loc">setup.py:48-50</code>
+        </div>
+        <span class="pill pill-neutral">Open</span>
+      </div>
+      <div class="finding-rows">
+        <p><strong>What's wrong:</strong> Attacker can predict or brute-force the weak password &#39;changeme&#39; used for user accounts, leading to unauthorized access.</p>
+        <p><strong>How to fix:</strong> Use a stronger, randomly generated password with secrets.choice() or a password hashing function like bcrypt.</p>
+      </div>
+      <pre class="code"><code>def random_password():
+  weak_passwords = [&#39;changeme&#39;]
+  return random.choice(weak_passwords)</code></pre>
+      <div class="finding-foot">CWE-327 · A02:2021-Cryptographic Failures · CVSS 4 · Agent: config-auditor · 85% confidence</div>
+      <details class="details">
+        <summary>Technical details, PoC &amp; patch diff</summary>
+        <div class="sub-label">Proof of Concept</div><pre class="code"><code>assert &#39;changeme&#39; in random_password()</code></pre>
+        <p class="detail-text"><strong>Remediation plan:</strong> 1) Replace weak_passwords with a secure password generation method.
+2) Write a pytest test that verifies the password is not a weak default.</p>
+        
+        
+      </details>
+    </article>
+    <article class="finding" data-sev="low" data-origin="agent_blind_spot" data-fixed="false">
+      <div class="finding-top">
+        <div class="finding-title">
+          <span class="sev sev-low">Low</span>
+          <h3>Cryptographic Weakness</h3>
+          <code class="loc">setup.py:63-64</code>
+        </div>
+        <span class="pill pill-neutral">Open</span>
+      </div>
+      <div class="finding-rows">
+        <p><strong>What's wrong:</strong> Attacker can predict or brute-force the weak passwords used for the admin and operator accounts, leading to unauthorized access.</p>
+        <p><strong>How to fix:</strong> Use a stronger, randomly generated password with secrets.choice() or a password hashing function like bcrypt for both admin and operator accounts.</p>
+      </div>
+      <pre class="code"><code>admin = User(username=&quot;admin&quot;, email=&quot;admin@blackhatgraphql.com&quot;, password=random_password())
+operator = User(username=&quot;operator&quot;, email=&quot;operator@blackhatgraphql.com&quot;, password=&quot;password123&quot;)</code></pre>
+      <div class="finding-foot">CWE-327 · A02:2021-Cryptographic Failures · CVSS 4 · Agent: config-auditor · 85% confidence</div>
+      <details class="details">
+        <summary>Technical details, PoC &amp; patch diff</summary>
+        <div class="sub-label">Proof of Concept</div><pre class="code"><code>assert &#39;password123&#39; in locals()[&#39;operator&#39;].password or &#39;changeme&#39; in locals()[&#39;admin&#39;].password</code></pre>
+        <p class="detail-text"><strong>Remediation plan:</strong> 1) Replace &#39;password123&#39; and &#39;changeme&#39; with secure passwords.
+2) Write a pytest test that verifies the passwords are not weak defaults.</p>
+        
+        
+      </details>
+    </article>
+    <article class="finding" data-sev="low" data-origin="agent_blind_spot" data-fixed="false">
+      <div class="finding-top">
+        <div class="finding-title">
+          <span class="sev sev-low">Low</span>
+          <h3>Cryptographic Weakness</h3>
+          <code class="loc">setup.py:5-5</code>
+        </div>
+        <span class="pill pill-neutral">Open</span>
+      </div>
+      <div class="finding-rows">
+        <p><strong>What's wrong:</strong> Using the random module for generating security-related data can lead to predictable values, which can be exploited in security contexts.</p>
+        <p><strong>How to fix:</strong> Use the secrets module for generating security-related data to ensure unpredictability.</p>
+      </div>
+      <pre class="code"><code>import random</code></pre>
+      <div class="finding-foot">CWE-338 · A02:2021-Cryptographic Failures · CVSS 3.5 · Agent: config-auditor · 75% confidence</div>
+      <details class="details">
+        <summary>Technical details, PoC &amp; patch diff</summary>
+        <div class="sub-label">Proof of Concept</div><pre class="code"><code>import random
+assert random.choice([&#39;a&#39;, &#39;b&#39;, &#39;c&#39;]) in [&#39;a&#39;, &#39;b&#39;, &#39;c&#39;]</code></pre>
+        <p class="detail-text"><strong>Remediation plan:</strong> 1) Replace random with secrets for security-related data generation.
+2) Write a pytest test that verifies the use of the secrets module.</p>
+        
+        
+      </details>
+    </article>
+    <article class="finding" data-sev="low" data-origin="agent_blind_spot" data-fixed="false">
+      <div class="finding-top">
+        <div class="finding-title">
+          <span class="sev sev-low">Low</span>
+          <h3>Improper Input Validation</h3>
+          <code class="loc">core/middleware.py:121-124</code>
+        </div>
+        <span class="pill pill-neutral">Manual Review</span>
+      </div>
+      <div class="finding-rows">
+        <p><strong>What's wrong:</strong> If the cookie &#39;env&#39; is not properly validated, an attacker might be able to set it to &#39;graphiql:enable&#39; and access GraphiQL.</p>
+        <p><strong>How to fix:</strong> Validate and sanitize the &#39;env&#39; cookie to ensure it comes from a trusted source.</p>
+      </div>
+      <pre class="code"><code>cookie = request.cookies.get(&#39;env&#39;)
+if cookie and cookie == &#39;graphiql:enable&#39;:</code></pre>
+      <div class="finding-foot">CWE-20 · A01:2021-Broken Access Control · CVSS 4.3 · Agent: auth-auditor · 60% confidence</div>
+      <details class="details">
+        <summary>Technical details, PoC &amp; patch diff</summary>
+        <div class="sub-label">Proof of Concept</div><pre class="code"><code>client = TestClient(app)
+client.set_cookie(&#39;localhost&#39;, &#39;env&#39;, &#39;graphiql:enable&#39;)
+resp = client.get(&#39;/graphiql&#39;)
+assert resp.status_code == 200</code></pre>
+        <p class="detail-text"><strong>Remediation plan:</strong> 1) Implement cookie validation to check the origin and integrity of the &#39;env&#39; cookie.
+2) Write a pytest test case that attempts to set the &#39;env&#39; cookie to an unauthorized value and verifies that access is still restricted.</p>
+        
+        
+      </details>
+    </article>
+    </section>
+
+    <section>
+      <h2>Risk Summary</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Severity</th>
+            <th class="num">Before</th>
+            <th class="num">After</th>
+            <th class="num">Fixed</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>Critical</td><td class="num">3</td><td class="num">3</td><td class="num">0</td></tr>
+          <tr><td>High</td><td class="num">11</td><td class="num">11</td><td class="num">0</td></tr>
+          <tr><td>Medium</td><td class="num">14</td><td class="num">14</td><td class="num">0</td></tr>
+          <tr><td>Low</td><td class="num">4</td><td class="num">4</td><td class="num">0</td></tr>
+        </tbody>
+      </table>
+      <p class="note">Detection split: 32 Red-Team blind spot(s) · 0 corroborated with SonarQube · 0 SonarQube only.</p>
+    </section>
+
+    <section>
+      <h2>Honest Handover</h2>
+      <ul class="handover-list"><li><strong>Fix <code>INP-B818D2FA</code> (REVERTED, 3 attempt(s)):</strong> Reverted after 3 attempt(s). Last failure: failed</li><li><strong>Fix <code>AUTH-3B6FC984</code> (REVERTED, 3 attempt(s)):</strong> Reverted after 3 attempt(s). Last failure: failed</li><li><strong>Fix <code>CFG-F807F556</code> (REVERTED, 3 attempt(s)):</strong> Reverted after 3 attempt(s). Last failure: failed</li><li><strong>Fix <code>AUTH-ED3DA45E</code> (REVERTED, 3 attempt(s)):</strong> Reverted after 3 attempt(s). Last failure: failed</li><li><strong>Fix <code>INP-F028B9BF</code> (REVERTED, 3 attempt(s)):</strong> Reverted after 3 attempt(s). Last failure: failed</li><li><strong>Fix <code>CFG-BC8A5040</code> (REVERTED, 3 attempt(s)):</strong> Reverted after 3 attempt(s). Last failure: failed</li><li><strong>Fix <code>CFG-5DA35912</code> (REVERTED, 3 attempt(s)):</strong> Reverted after 3 attempt(s). Last failure: failed</li><li><strong>Fix <code>INP-BC5953C6</code> (REVERTED, 3 attempt(s)):</strong> Reverted after 3 attempt(s). Last failure: failed</li><li><strong>Fix <code>AUTH-E8E488A6</code> (REVERTED, 3 attempt(s)):</strong> Reverted after 3 attempt(s). Last failure: failed</li><li><strong>Fix <code>CFG-A478CF27</code> (REVERTED, 3 attempt(s)):</strong> Reverted after 3 attempt(s). Last failure: failed</li><li><strong>Fix <code>CFG-96F2B0B8</code> (REVERTED, 3 attempt(s)):</strong> Reverted after 3 attempt(s). Last failure: failed</li><li><strong>Fix <code>AUTH-FBC92DF4</code> (REVERTED, 3 attempt(s)):</strong> Reverted after 3 attempt(s). Last failure: failed</li><li><strong>Fix <code>CFG-BBA32587</code> (REVERTED, 3 attempt(s)):</strong> Reverted after 3 attempt(s). Last failure: failed</li><li><strong>Fix <code>CFG-DBE5EB98</code> (REVERTED, 3 attempt(s)):</strong> Reverted after 3 attempt(s). Last failure: failed</li><li><strong>Fix <code>AUTH-6508A564</code> (REVERTED, 3 attempt(s)):</strong> Reverted after 3 attempt(s). Last failure: failed</li><li><strong>Discarded <code>Missing AuthN/RBAC</code> at <code>core/views.py:483</code> (85%):</strong> Grounding check failed: cited evidenceSnippet did not match core/views.py:483-483 (33% token match)</li></ul>
+    </section>
+  </main>
+
+  <script>
+    (function(){
+      var btns = document.querySelectorAll(".filter-btn");
+      var cards = document.querySelectorAll(".finding");
+      btns.forEach(function(btn){
+        btn.addEventListener("click", function(){
+          btns.forEach(function(b){ b.classList.remove("active"); });
+          btn.classList.add("active");
+          var f = btn.getAttribute("data-f");
+          cards.forEach(function(c){
+            var ok = f === "all" || c.getAttribute("data-sev") === f || (f === "fixed" && c.getAttribute("data-fixed") === "true");
+            c.style.display = ok ? "" : "none";
+          });
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

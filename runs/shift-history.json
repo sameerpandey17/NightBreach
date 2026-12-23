@@ -1,13 +1,13 @@
 [
   {
-    "runId": "shift-2026-12-22-7511b06f",
-    "completedAt": "2026-12-23T00:25:13.267Z",
-    "modulesAudited": 68,
-    "totalFindings": 42,
+    "runId": "shift-2026-12-23-57451b27",
+    "completedAt": "2026-12-23T11:49:33.413Z",
+    "modulesAudited": 118,
+    "totalFindings": 73,
     "fixesPassed": 0,
     "postureScore": 0,
     "postureGrade": "F",
     "sonarQualityGate": "PASSED",
-    "llmCallsUsed": 180
+    "llmCallsUsed": 359
   }
 ]

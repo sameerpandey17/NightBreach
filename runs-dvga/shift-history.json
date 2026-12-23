@@ -1,0 +1,13 @@
+[
+  {
+    "runId": "shift-2026-12-23-9d50eb2e",
+    "completedAt": "2026-12-23T15:33:13.281Z",
+    "modulesAudited": 24,
+    "totalFindings": 32,
+    "fixesPassed": 0,
+    "postureScore": 0,
+    "postureGrade": "F",
+    "sonarQualityGate": "PASSED",
+    "llmCallsUsed": 500
+  }
+]
