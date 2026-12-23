@@ -1,24 +1,13 @@
 [
   {
-    "runId": "shift-2026-12-21-a97c2808",
-    "completedAt": "2026-12-21T10:35:23.857Z",
-    "modulesAudited": 4,
-    "totalFindings": 1,
+    "runId": "shift-2026-12-22-7511b06f",
+    "completedAt": "2026-12-23T00:25:13.267Z",
+    "modulesAudited": 68,
+    "totalFindings": 42,
     "fixesPassed": 0,
-    "postureScore": 75,
-    "postureGrade": "C",
-    "sonarQualityGate": "SKIPPED",
-    "llmCallsUsed": 4
-  },
-  {
-    "runId": "shift-2026-12-21-2d738b46",
-    "completedAt": "2026-12-21T10:39:17.682Z",
-    "modulesAudited": 4,
-    "totalFindings": 4,
-    "fixesPassed": 0,
-    "postureScore": 39,
+    "postureScore": 0,
     "postureGrade": "F",
-    "sonarQualityGate": "SKIPPED",
-    "llmCallsUsed": 4
+    "sonarQualityGate": "PASSED",
+    "llmCallsUsed": 180
   }
 ]

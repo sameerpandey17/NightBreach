@@ -94,6 +94,17 @@ export async function runTirionHeadlessFix(options: {
       resultFile,
     ],
     env: {
+      // Minimal non-secret OS path vars so tirion.exe can locate its local config/temp dirs on Windows/Linux
+      ...(process.env["PATH"] ? { PATH: process.env["PATH"] } : {}),
+      ...(process.env["HOME"] ? { HOME: process.env["HOME"] } : {}),
+      ...(process.env["USERPROFILE"] ? { USERPROFILE: process.env["USERPROFILE"] } : {}),
+      ...(process.env["APPDATA"] ? { APPDATA: process.env["APPDATA"] } : {}),
+      ...(process.env["LOCALAPPDATA"] ? { LOCALAPPDATA: process.env["LOCALAPPDATA"] } : {}),
+      ...(process.env["TEMP"] ? { TEMP: process.env["TEMP"] } : {}),
+      ...(process.env["TMP"] ? { TMP: process.env["TMP"] } : {}),
+      ...(process.env["SystemRoot"] ? { SystemRoot: process.env["SystemRoot"] } : {}),
+      ...(process.env["ComSpec"] ? { ComSpec: process.env["ComSpec"] } : {}),
+      ...(process.env["OLLAMA_HOST"] ? { OLLAMA_HOST: process.env["OLLAMA_HOST"] } : {}),
       ...(config.googleApiKey ? { GOOGLE_API_KEY: config.googleApiKey } : {}),
       ...(config.groqApiKey ? { GROQ_API_KEY: config.groqApiKey } : {}),
       ...(config.openRouterApiKey ? { OPENROUTER_API_KEY: config.openRouterApiKey } : {}),

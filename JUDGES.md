@@ -40,7 +40,18 @@ npm run breach -- help
 | **Omega Multi-Agent LLM** | [src/llm/client.ts](src/llm/client.ts) | `runAgent` from `@future-agi/omega-core` with HTTP 429/5xx exponential backoff, `FALLBACK_MODEL` failover, and hard `MAX_LLM_CALLS` cap. |
 | **Omega + Tirion Sandbox** | [src/integrations/tirion-worker.ts](src/integrations/tirion-worker.ts) | Cookbook 52 pattern: `SubagentSupervisor`, `FileSubagentSessionStore`, `LocalSandbox({ inheritEnv: false })`, `createShellSubagentProfile` launching headless `tirion --prompt`. |
 | **SonarQube Cloud Gate** | [src/integrations/sonarqube.ts](src/integrations/sonarqube.ts), [src/agents/remediator.ts](src/agents/remediator.ts) | Reads open issues, security hotspots, and Quality Gate status; correlates findings into `sonar_and_agent`, `agent_blind_spot`, `sonar_only`; auto-reverts any Tirion fix branch that fails native tests or SonarQube's gate. |
+| **Hybrid Code-Graph + BM25 RAG** | [src/integrations/code-rag.ts](src/integrations/code-rag.ts) | 0-token symbol-graph + BM25 retriever built during Intake; classifies `CLI_ONLY` vs `HTTP_EXPOSED` entrypoints and injects cross-file callers + RLS/AEAD security helpers into auditor prompts to suppress single-chunk false positives. |
 | **Atomic Crash Recovery** | [src/state/checkpoint.ts](src/state/checkpoint.ts), [src/state/patrol-cursor.ts](src/state/patrol-cursor.ts) | Atomic tmp+rename writes to `state/checkpoint.json` after every phase, module, and fix attempt; incremental git commit cursor for nightly runs. |
+
+---
+
+## 3b. Verified 6h 30m Overnight Evidence (`runs/night-shift.log`)
+
+- **Run ID:** `shift-2026-12-22-7511b06f` on real OSS FastAPI + SQLAlchemy repo `sameerpandey17/othor-ai` (`814` modules, `203` routes)
+- **Duration:** **`6h 30m` continuous unattended** (`2026-12-22T17:55:08Z → 2026-12-23T00:25:13Z`)
+- **Model & Cost:** **`160 / 160` audits on `ollama:qwen2.5-coder:32b`** (Colab L4 GPU, **`$0` cloud API spend**, `0` failovers, `20` JSON auto-repairs, `27` boilerplate modules skipped at `0` tokens)
+- **SonarQube Quality Gate:** **`PASSED`**
+- **Honest Precision Audit:** Manual source review of `othor-ai` showed that single-chunk auditing without cross-file caller/RLS context misread `othor-ai`'s local Typer CLI (`@admin.command`), session-level `tenant_scope`/`system_scope` RLS, and AEAD `aad=` encryption. That finding directly drove our new **0-token Hybrid Code-Graph + BM25 RAG** layer (`src/integrations/code-rag.ts`).
 
 ---
 

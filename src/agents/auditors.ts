@@ -8,6 +8,7 @@ import {
 } from "../state/checkpoint.js";
 import type { ShiftLogger } from "../state/logger.js";
 import type { RepoArchitectureContext, ScannedModule } from "../integrations/repo-scanner.js";
+import type { RetrievedRagContext } from "../integrations/code-rag.js";
 import type { SonarIssue } from "../integrations/sonarqube.js";
 import { LlmBudgetExceededError, type LlmClient } from "../llm/client.js";
 
@@ -59,6 +60,11 @@ ANTI-HALLUCINATION & EVIDENCE RULES (MANDATORY):
    - 50-84: Strong risk with minor contextual uncertainty (e.g., upstream middleware not shown).
    - 0-49: Speculative / likely false positive (will be honestly logged and filtered by Triage).
 5. Set "autoFixable": true ONLY when a minimal, local code edit + pytest regression test can safely fix the flaw without breaking public APIs or requiring cross-repo architecture changes.
+6. RESPECT VERIFIED CROSS-FILE CODE-RAG CONTEXT (ZERO FALSE-POSITIVE DISCIPLINE):
+   - NEVER flag local operator CLI commands (@admin.command, @cli.command, @click.command, typer) as unauthenticated HTTP routes.
+   - NEVER flag internal DB/service helpers as IDOR/Missing AuthN when the Code-RAG context shows they are CLI_ONLY or wrapped by session-level tenant_scope / system_scope Row-Level Security (RLS).
+   - NEVER flag AEAD tenant-bound encryption (e.g., encrypt/decrypt with aad= containing tenant/company ID) as broken access control, or sha256 cache/deduplication keys as weak password hashing.
+   - NEVER flag deliberate security controls (e.g., connect-time HostGuard/SSRF pinning or type-only exception logging that intentionally redacts request details).
 
 Return ONLY valid JSON matching this exact schema (no markdown fences, no commentary; keep every string value single-line using \\n for newlines):
 {
@@ -185,6 +191,7 @@ export function buildAuditorUserPrompt(
   chunkIndex: number,
   moduleSonarIssues: readonly SonarIssue[],
   architecture?: RepoArchitectureContext,
+  ragContext?: RetrievedRagContext,
 ): string {
   const chunk = module.chunks[chunkIndex];
   if (!chunk) {
@@ -222,10 +229,13 @@ export function buildAuditorUserPrompt(
       ]
     : [];
 
+  const ragLines = ragContext ? [ragContext.formattedPromptBlock, ``] : [];
+
   return [
     `Target Module: ${module.relativePath} [${module.language}] (chunk ${chunk.chunkIndex + 1}/${chunk.totalChunks}, lines ${chunk.lineStart}-${chunk.lineEnd})`,
     ``,
     ...archLines,
+    ...ragLines,
     `Attack Surface — Detected Routes:`,
     routeLines,
     ``,
@@ -243,6 +253,7 @@ export interface AuditModuleOptions {
   readonly logger?: ShiftLogger;
   readonly auditors?: readonly AuditorDefinition[];
   readonly architecture?: RepoArchitectureContext;
+  readonly ragContext?: RetrievedRagContext;
 }
 
 export async function auditModuleWithCrew(
@@ -259,6 +270,7 @@ export async function auditModuleWithCrew(
       chunkIdx,
       fileSonarIssues,
       options.architecture,
+      options.ragContext,
     );
 
     for (const auditor of auditors) {

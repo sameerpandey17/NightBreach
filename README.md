@@ -91,6 +91,7 @@ flowchart LR
 ```
 
 - **Polyglot Architecture Mapping:** Detects **Python** (FastAPI, Flask, Django), **TypeScript/JS** (Express, Fastify, NestJS, Next.js), **Go** (Gin, Echo, `net/http`), **Java** (Spring Boot), and **Rust** (Actix-web, Axum), plus global auth middlewares and native test runners (`pytest`, `npm test`, `go test`, `mvn test`, `cargo test`).
+- **Hybrid Code-Graph + BM25 Code-RAG (`src/integrations/code-rag.ts`):** Indexes symbols, CLI vs. HTTP entrypoints, cross-file callers, and security controls (`tenant_scope`/RLS, AEAD `aad=`, connect-time SSRF guards) at `0` LLM tokens during Intake — injecting verified cross-file context into every auditor prompt to eliminate chunk-isolation false positives without heavy frameworks like LangChain/LangGraph.
 - **0-Token Deterministic Pre-Scanner:** Catches leaked AWS/GitHub/Google/Stripe keys, PEM private keys, DB credential URIs, AI-generated hardcoded fallback secrets (`os.getenv("SECRET", "default")`), and insecure manifest dependencies before spending a single LLM token.
 - **Smart Token-Aware Routing:** Skips test fixtures and boilerplate at `0` tokens and dispatches only the specialist Red-Team agents needed per file — while never skipping high-risk API/route or config files.
 - **3 Research-Backed Red-Team Specialists** (see [AGENTS.md](AGENTS.md) & [docs/RESEARCH.md](docs/RESEARCH.md)):

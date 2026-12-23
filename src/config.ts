@@ -96,6 +96,9 @@ export function loadConfig(envOverride?: NodeJS.ProcessEnv, cwd: string = proces
     if (parsed.openRouterApiKey && !process.env["OPENROUTER_API_KEY"]) {
       process.env["OPENROUTER_API_KEY"] = parsed.openRouterApiKey;
     }
+    if (source["OLLAMA_HOST"] && !process.env["OLLAMA_HOST"]) {
+      process.env["OLLAMA_HOST"] = source["OLLAMA_HOST"].trim();
+    }
   }
 
   return parsed;

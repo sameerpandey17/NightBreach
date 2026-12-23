@@ -23,6 +23,7 @@ import {
   type RepoArchitectureContext,
   type ScannedModule,
 } from "../integrations/repo-scanner.js";
+import { CodebaseRagIndex } from "../integrations/code-rag.js";
 import {
   runStaticPreScan,
   type ModuleGrepSignals,
@@ -147,6 +148,7 @@ export async function runNightshiftWorkflow(
 
   let scannedModules: readonly ScannedModule[] = [];
   let repoArchitecture: RepoArchitectureContext | undefined;
+  let ragIndex: CodebaseRagIndex | undefined;
   let signalsByFile = new Map<string, ModuleGrepSignals>();
   let sonarIssues: readonly SonarIssue[] = [];
 
@@ -257,6 +259,7 @@ export async function runNightshiftWorkflow(
     if (scannedModules.length === 0) {
       const scan = scanRepo(config.targetRepoPath);
       repoArchitecture = scan.architecture;
+      ragIndex = new CodebaseRagIndex(scan.modules);
       const scoped = filterModulesForScope(scan.modules);
       scannedModules =
         options.maxModules !== undefined
@@ -284,6 +287,13 @@ export async function runNightshiftWorkflow(
       } else {
         const scan = scanRepo(config.targetRepoPath);
         repoArchitecture = scan.architecture;
+        ragIndex = new CodebaseRagIndex(scan.modules);
+        logger.log(
+          "orchestrator",
+          "rag.indexed",
+          `Built 0-token Code-RAG index: ${ragIndex.stats.totalSymbols} symbol(s) across ${ragIndex.stats.filesIndexed} file(s) (${ragIndex.stats.httpRoutes} HTTP, ${ragIndex.stats.cliCommands} CLI, ${ragIndex.stats.securityHelpers} security helpers)`,
+          { meta: { ...ragIndex.stats } },
+        );
         const scoped = filterModulesForScope(scan.modules);
         scannedModules =
           options.maxModules !== undefined
@@ -397,12 +407,14 @@ export async function runNightshiftWorkflow(
           });
 
           try {
+            const ragContext = ragIndex?.retrieveContextForModule(mod);
             const moduleFindings = await auditModuleWithCrew(mod, {
               llmClient,
               sonarIssues,
               logger,
               auditors: selectedAuditors,
               ...(repoArchitecture ? { architecture: repoArchitecture } : {}),
+              ...(ragContext ? { ragContext } : {}),
             });
             checkpoint.findings.push(...moduleFindings);
             checkpoint.completedModules.push(mod.relativePath);
