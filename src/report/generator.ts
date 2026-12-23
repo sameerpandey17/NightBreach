@@ -270,29 +270,43 @@ export function buildMorningHtml(checkpoint: Checkpoint): string {
               .filter(Boolean)
               .join("");
 
+            const prBadge = fix?.prUrl
+              ? `<a class="status-badge badge-green" href="${escapeHtml(fix.prUrl)}" target="_blank" rel="noopener" style="text-decoration:none;">Draft PR ↗</a>`
+              : `<span class="status-badge ${statusClass}">${escapeHtml(statusLabel)}</span>`;
+
+            const hasDetails = Boolean(
+              taxonomyBadges || f.proofOfConcept || f.remediationPlan || fix?.diffPatch || fix,
+            );
+
             return `
     <article class="finding-card" data-sev="${f.severity.toLowerCase()}" data-origin="${origin}" data-fixed="${fix?.status === "passed" ? "true" : "false"}">
       <div class="finding-head">
         <div class="finding-title-group">
           <span class="sev sev-${f.severity.toLowerCase()}">${f.severity}</span>
-          <span class="origin-pill origin-${origin}">${origin === "agent_blind_spot" ? "Adversarial Blind Spot" : origin === "sonar_and_agent" ? "SonarQube + Red-Team" : "SonarQube Only"}</span>
           <h3>${escapeHtml(f.category)}</h3>
+          <code class="file-loc">${escapeHtml(f.file)}:${f.lineStart}-${f.lineEnd}</code>
         </div>
-        <span class="status-badge ${statusClass}">${escapeHtml(statusLabel)}</span>
+        ${prBadge}
       </div>
-      <div class="finding-meta">
-        <code class="file-loc">${escapeHtml(f.file)}:${f.lineStart}-${f.lineEnd}</code>
-        <span>Agent: <strong>${escapeHtml(f.sourceAgent)}</strong>${f.corroboratedBy?.length ? ` (+ ${escapeHtml(f.corroboratedBy.join(", "))})` : ""}</span>
-        <span>Confidence: <strong>${f.confidence}%</strong></span>
-        ${taxonomyBadges}
-      </div>
-      <p class="finding-body"><strong>Attack Scenario:</strong> ${escapeHtml(f.attackScenario)}</p>
-      ${f.evidenceSnippet ? `<div class="code-caption">Vulnerable Evidence (Verified on Disk)</div><pre class="code-block"><code>${escapeHtml(f.evidenceSnippet)}</code></pre>` : ""}
-      ${f.proofOfConcept ? `<div class="code-caption">Verification PoC / Test Trigger</div><pre class="code-block"><code>${escapeHtml(f.proofOfConcept)}</code></pre>` : ""}
-      <p class="finding-body"><strong>Suggested Fix:</strong> ${escapeHtml(f.suggestedFix)}</p>
-      ${f.remediationPlan ? `<p class="finding-body"><strong>Remediation Plan:</strong> ${escapeHtml(f.remediationPlan)}</p>` : ""}
-      ${fix ? `<p class="fix-outcome"><strong>Remediation Outcome (${fix.attempts} attempt${fix.attempts === 1 ? "" : "s"}):</strong> ${escapeHtml(fix.summary)}</p>` : ""}
-      ${fix?.diffPatch ? `<details class="diff-details"><summary>View Tirion Patch Diff${fix.filesChanged ? ` (${fix.filesChanged} file(s))` : ""}</summary><pre class="code-block"><code>${escapeHtml(fix.diffPatch)}</code></pre></details>` : ""}
+      <p class="finding-body"><strong>What's wrong:</strong> ${escapeHtml(f.attackScenario)}</p>
+      <p class="finding-body"><strong>How to fix:</strong> ${escapeHtml(f.suggestedFix)}</p>
+      ${f.evidenceSnippet ? `<pre class="code-block"><code>${escapeHtml(f.evidenceSnippet)}</code></pre>` : ""}
+      ${
+        hasDetails
+          ? `<details class="diff-details">
+        <summary>Technical details, PoC &amp; verification (${f.confidence}% confidence${f.cweId ? ` · ${escapeHtml(f.cweId)}` : ""})</summary>
+        <div class="finding-meta" style="margin-top:10px;">
+          <span class="origin-pill origin-${origin}">${origin === "agent_blind_spot" ? "Adversarial Blind Spot" : origin === "sonar_and_agent" ? "SonarQube + Red-Team" : "SonarQube Only"}</span>
+          <span>Agent: <strong>${escapeHtml(f.sourceAgent)}</strong>${f.corroboratedBy?.length ? ` (+ ${escapeHtml(f.corroboratedBy.join(", "))})` : ""}</span>
+          ${taxonomyBadges}
+        </div>
+        ${f.proofOfConcept ? `<div class="code-caption">Verification PoC</div><pre class="code-block"><code>${escapeHtml(f.proofOfConcept)}</code></pre>` : ""}
+        ${f.remediationPlan ? `<p class="finding-body"><strong>Remediation Plan:</strong> ${escapeHtml(f.remediationPlan)}</p>` : ""}
+        ${fix ? `<p class="fix-outcome"><strong>Remediation Outcome (${fix.attempts} attempt${fix.attempts === 1 ? "" : "s"}):</strong> ${escapeHtml(fix.summary)}</p>` : ""}
+        ${fix?.diffPatch ? `<div class="code-caption">Tirion Patch Diff${fix.filesChanged ? ` (${fix.filesChanged} file(s))` : ""}</div><pre class="code-block"><code>${escapeHtml(fix.diffPatch)}</code></pre>` : ""}
+      </details>`
+          : ""
+      }
     </article>`;
           })
           .join("");

@@ -192,6 +192,7 @@ export function buildAuditorUserPrompt(
   moduleSonarIssues: readonly SonarIssue[],
   architecture?: RepoArchitectureContext,
   ragContext?: RetrievedRagContext,
+  prDiffHunk?: string,
 ): string {
   const chunk = module.chunks[chunkIndex];
   if (!chunk) {
@@ -230,12 +231,20 @@ export function buildAuditorUserPrompt(
     : [];
 
   const ragLines = ragContext ? [ragContext.formattedPromptBlock, ``] : [];
+  const diffLines = prDiffHunk
+    ? [
+        `Pull Request Diff Hunks (PRIORITY — inspect carefully for security regressions such as removed auth/RBAC checks, weakened input validation, widened CORS, or new injection sinks):`,
+        prDiffHunk,
+        ``,
+      ]
+    : [];
 
   return [
     `Target Module: ${module.relativePath} [${module.language}] (chunk ${chunk.chunkIndex + 1}/${chunk.totalChunks}, lines ${chunk.lineStart}-${chunk.lineEnd})`,
     ``,
     ...archLines,
     ...ragLines,
+    ...diffLines,
     `Attack Surface — Detected Routes:`,
     routeLines,
     ``,
@@ -254,6 +263,7 @@ export interface AuditModuleOptions {
   readonly auditors?: readonly AuditorDefinition[];
   readonly architecture?: RepoArchitectureContext;
   readonly ragContext?: RetrievedRagContext;
+  readonly prDiffHunk?: string;
 }
 
 export async function auditModuleWithCrew(
@@ -271,6 +281,7 @@ export async function auditModuleWithCrew(
       fileSonarIssues,
       options.architecture,
       options.ragContext,
+      options.prDiffHunk,
     );
 
     for (const auditor of auditors) {

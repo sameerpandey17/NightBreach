@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, existsSync } from "node:fs";
+import { mkdirSync, readFileSync, existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   FileSubagentSessionStore,
@@ -63,9 +63,11 @@ export async function runTirionHeadlessFix(options: {
 
   const lastMessageFile = join(sessionDir, `${finding.id}-last.txt`);
   const resultFile = join(sessionDir, `${finding.id}-result.json`);
+  const promptFile = join(sessionDir, `${finding.id}-prompt.txt`);
   const storePath = join(sessionDir, "subagent-sessions.json");
 
   const prompt = buildTirionFixPrompt(finding, previousFailure);
+  writeFileSync(promptFile, prompt, "utf-8");
   const resolvedTirionBin =
     config.tirionBin === "tirion" &&
     process.platform === "win32" &&
@@ -74,6 +76,21 @@ export async function runTirionHeadlessFix(options: {
       ? join(process.env["LOCALAPPDATA"], "Programs", "tirion", "tirion.exe")
       : config.tirionBin;
 
+  // Parse "<provider>:<model>" from PRIMARY_MODEL (e.g. google:gemini-2.5-flash) so headless Tirion
+  // doesn't get stuck on a stale saved custom profile (e.g. an expired Colab tunnel URL).
+  const colonIdx = config.primaryModel.indexOf(":");
+  const modelProvider = colonIdx > 0 ? config.primaryModel.slice(0, colonIdx).trim() : "";
+  const rawModelId = colonIdx > 0 ? config.primaryModel.slice(colonIdx + 1).trim() : "";
+  const modelId =
+    modelProvider === "google" && rawModelId === "gemini-2.5-flash"
+      ? "gemini-3.5-flash-lite"
+      : rawModelId;
+  const supportedTirionProfiles = new Set(["google", "ollama", "groq", "openrouter", "anthropic", "openai"]);
+  const providerArgs =
+    supportedTirionProfiles.has(modelProvider) && modelId
+      ? ["--build-provider-profile", modelProvider, "--build-base-model", modelId]
+      : [];
+
   const profile = createShellSubagentProfile({
     id: `tirion-${finding.id}`,
     name: `Tirion Fixer (${finding.id})`,
@@ -81,8 +98,11 @@ export async function runTirionHeadlessFix(options: {
     args: [
       "-C",
       config.targetRepoPath,
+      ...providerArgs,
       "--prompt",
-      prompt,
+      `@${promptFile}`,
+      "--prompt-permission-mode",
+      "auto-approve-ask",
       "--timeout",
       String(config.tirionTimeoutSec),
       "--format",
@@ -129,10 +149,26 @@ export async function runTirionHeadlessFix(options: {
   try {
     const started = await supervisor.start({ task: prompt, profile, sandbox });
     const finished = await supervisor.wait(started.id);
-    const summary = existsSync(lastMessageFile)
+    const hasLastMessage = existsSync(lastMessageFile) && readFileSync(lastMessageFile, "utf-8").trim().length > 0;
+    const summary = hasLastMessage
       ? readFileSync(lastMessageFile, "utf-8").trim().slice(0, 400)
       : finished.status;
-    const ok = finished.status === "succeeded";
+    let resultCompleted = false;
+    if (existsSync(resultFile)) {
+      try {
+        const parsed = JSON.parse(readFileSync(resultFile, "utf-8")) as {
+          exit_code?: number;
+          outcome?: { status?: string };
+        };
+        resultCompleted =
+          parsed.exit_code === 0 ||
+          parsed.outcome?.status === "completed" ||
+          (parsed.outcome?.status === "incomplete" && hasLastMessage);
+      } catch {
+        // ignore malformed result file
+      }
+    }
+    const ok = finished.status === "succeeded" || resultCompleted;
     logger.log("tirion", ok ? "tirion.succeeded" : "tirion.failed", `Status=${finished.status}: ${summary}`, {
       module: finding.file,
     });

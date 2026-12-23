@@ -162,6 +162,15 @@ describe("orchestrator triage", () => {
         config,
         invokeModel: async ({ agentName, userPrompt }) => {
           auditedPrompts.push(`${agentName}:${userPrompt}`);
+          if (agentName === "critic-verifier") {
+            return JSON.stringify({
+              verdict: "KEEP",
+              verifiedConfidence: 96,
+              reachabilityCheck: "Direct eval sink",
+              defenseCheck: "No sanitizer",
+              reasoning: "Confirmed unsafe eval.",
+            });
+          }
           if (agentName === "input-auditor") {
             return JSON.stringify({
               findings: [
@@ -191,8 +200,8 @@ describe("orchestrator triage", () => {
 
       assert.equal(res.resumed, true);
       assert.equal(res.checkpoint.phase, "completed");
-      // Smart orchestrator routing dispatches ONLY input-auditor for b_todo.py (1 call, saving 2 calls, 0 for a_done.py)
-      assert.equal(auditedPrompts.length, 1);
+      // Smart orchestrator dispatches ONLY input-auditor for b_todo.py + 1 CoVe critic verification (0 for a_done.py)
+      assert.equal(auditedPrompts.length, 2);
       assert.equal(auditedPrompts.some((p) => p.includes("app/a_done.py")), false);
       assert.equal(auditedPrompts.every((p) => p.includes("app/b_todo.py")), true);
       assert.deepEqual(res.checkpoint.completedModules, ["app/a_done.py", "app/b_todo.py"]);

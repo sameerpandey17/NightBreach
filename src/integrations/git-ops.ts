@@ -158,7 +158,15 @@ export class GitOps {
     }
     const add = this.run("git", ["add", "-A"]);
     if (!add.ok) return add;
-    return this.run("git", ["commit", "-m", message]);
+    return this.run("git", [
+      "-c",
+      "user.name=NightBreach Bot",
+      "-c",
+      "user.email=nightbreach-bot@users.noreply.github.com",
+      "commit",
+      "-m",
+      message,
+    ]);
   }
 
   public discardAndReturn(baseBranch: string, branchToDelete?: string): void {
@@ -252,5 +260,20 @@ export class GitOps {
     }
 
     return [...changed].sort((a, b) => a.localeCompare(b));
+  }
+
+  /**
+   * Returns unified git diff hunks for a specific file relative to `baseRef`
+   * (plus uncommitted local changes) so PR audits can spot security regressions.
+   */
+  public getFileDiff(baseRef: string, relativePath: string, maxChars: number = 3000): string {
+    const committed = this.run("git", ["diff", "-U3", `${baseRef}...HEAD`, "--", relativePath]);
+    const local = this.run("git", ["diff", "-U3", "--", relativePath]);
+    const combined = [committed.ok ? committed.stdout : "", local.ok ? local.stdout : ""]
+      .filter(Boolean)
+      .join("\n")
+      .trim();
+    if (!combined) return "";
+    return combined.length > maxChars ? `${combined.slice(0, maxChars)}\n... (diff truncated)` : combined;
   }
 }

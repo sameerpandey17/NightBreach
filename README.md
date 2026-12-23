@@ -127,7 +127,8 @@ npm run verify
 | `breach report` | `npm run breach:report` | Regenerate HTML/MD/SARIF & send Slack/Discord briefings |
 | `breach status` | `npm run breach:status` | Inspect live shift progress from `state/checkpoint.json` |
 | `breach reset` | `npm run breach:reset` | Clear saved checkpoint for a fresh shift |
-| — | `npm run verify` | Clean build + TypeScript check + all 33 unit tests |
+| — | `npm run verify` | Clean build + TypeScript check + all 36 unit tests |
+| — | `npm run test:coverage` | Run all 36 tests with TypeScript source-mapped LCOV coverage (`83%+`) |
 
 ---
 
@@ -148,16 +149,28 @@ npm run verify
 │   ├── config.ts                # Zod-validated .env config, provider key hydration & safety caps
 │   ├── llm/client.ts            # Omega LLM client (429 backoff, failover, JSON sanitizer/repair)
 │   ├── state/                   # Atomic CheckpointStore, PatrolCursorStore & JSONL ShiftLogger
-│   ├── integrations/            # Polyglot adapters, repo scanner, static secret/SCA, SonarQube, GitOps, Tirion, Draft PRs
-│   ├── agents/                  # 3 Red-Team auditors, Orchestrator router/fusion, Grounding verifier, Remediator
+│   ├── integrations/            # Polyglot adapters, Code-RAG (symbol-graph + BM25), static SCA, SonarQube, GitOps, Tirion, Draft PRs
+│   ├── agents/                  # 3 Red-Team auditors, CoVe Critic agent, Orchestrator router/fusion, Grounding verifier, Remediator
 │   ├── workflow/nightshift.ts   # Crash-safe 5-phase Omega workflow graph
-│   └── report/                  # Executive HTML/MD dashboard, SARIF 2.1.0, Slack Block Kit & Discord Embeds
-├── tests/                       # 33 unit tests across 12 suites (zero live API calls)
+│   └── report/                  # Clean light-mode SaaS HTML/MD report, SARIF 2.1.0, Slack Block Kit & Discord Embeds
+├── tests/                       # 36 unit tests across 14 suites (zero live API calls, 83%+ coverage)
 ├── examples/sample-target/      # Built-in vulnerable demo target + pytest suite
 ├── docs/                        # RESEARCH.md (bug-bounty & AI-code research) and PLAN.md
 ├── AGENTS.md                    # Full multi-agent roster, routing rules & guardrails
 └── .github/workflows/           # SonarQube Cloud Quality Gate & PR SARIF review workflows
 ```
+
+---
+
+## Research Foundations & Credits
+
+NightBreach's anti-hallucination and precision architecture directly builds on peer-reviewed research (see full synthesis in [docs/RESEARCH.md](docs/RESEARCH.md)):
+
+- **Chain-of-Verification (CoVe)** — Dhuliawala et al., Meta AI ([arXiv:2309.11495](https://arxiv.org/abs/2309.11495)): drives our independent `critic-verifier` falsification agent (`src/agents/critic.ts`).
+- **RepoAudit** — Guo, Wang, Xu, Su, Zhang, Purdue University (**ICML 2025**, [arXiv:2501.18160](https://arxiv.org/abs/2501.18160)): inspired our 0-token repository-level symbol & caller-graph Code-RAG (`src/integrations/code-rag.ts`).
+- **IRIS: LLM-Assisted Static Analysis** — Li, Dutta, Naik (**ICLR 2025**): guided our neuro-symbolic fusion of SonarQube Cloud with LLM contextual triage and blind-spot tagging.
+- **AI-Generated Code Security** — Perry, Srivastava, Kumar, Boneh, Stanford University (**ACM CCS 2023**, [arXiv:2211.03622](https://arxiv.org/abs/2211.03622)): shaped our Red-Team playbooks for fail-open auth, fallback secrets, and JWT confusion.
+- **Self-Consistency** (Wang et al., [arXiv:2203.11171](https://arxiv.org/abs/2203.11171)) & **Self-Refine** (Madaan et al., [arXiv:2303.17651](https://arxiv.org/abs/2303.17651)): applied in multi-agent corroboration and test-feedback remediation retries.
 
 ---
 

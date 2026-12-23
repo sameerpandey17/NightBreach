@@ -40,3 +40,23 @@ NightBreach enforces a **4-layer verification funnel** so senior engineers trust
 2. **0-Token Deterministic Grounding Verifier (`src/agents/verifier.ts`):** Rejects hallucinated line numbers and ungrounded `evidenceSnippet` quotes into `discardedFalsePositives`.
 3. **Proof-of-Vulnerability (PoV) Guided Remediation:** Every finding includes a safe, reproducible `proofOfConcept` test trigger passed to headless `tirion --prompt` to build a real regression test.
 4. **Triple-Gate Remediation (`git-ops` + native test runner + SonarQube Cloud):** No branch is kept or opened as a Draft PR unless patch integrity (zero deleted tests, bounded diff), native tests (`pytest`/`npm test`/`go test`), and SonarQube's Quality Gate all pass.
+5. **Hybrid Code-Graph + BM25 RAG (`src/integrations/code-rag.ts`):** Indexes symbols, CLI vs. HTTP entrypoints, cross-file callers, and security controls (`tenant_scope`/RLS, AEAD `aad=`, connect-time HostGuard) at `0` LLM tokens to prevent single-chunk context blindness.
+6. **Chain-of-Verification (CoVe) Adversarial Critic (`src/agents/critic.ts`):** Cross-examines every candidate finding against surrounding disk code and cross-file Code-RAG context across 4 falsification checks (reachability, existing defenses, real exploit impact, exact attribution), rejecting false positives before they reach the report or remediation queue.
+7. **PR Diff Security Regression Analysis (`GitOps.getFileDiff` + `breach diff`):** Feeds unified `git diff` hunks directly into auditor prompts so PR reviews detect removed auth checks, weakened validation, and newly introduced sinks.
+
+---
+
+## Peer-Reviewed Research Papers & Technical Foundations
+
+NightBreach's anti-hallucination, cross-file RAG, and critic-verification architecture directly applies findings from the following peer-reviewed papers and security benchmarks:
+
+| Paper / Source | Authors & Venue | Core Mechanism Applied in NightBreach |
+|---|---|---|
+| **Chain-of-Verification Reduces Hallucination in Large Language Models** (`arXiv:2309.11495`) | Shehzaad Dhuliawala et al. (Meta AI, 2023) | Implemented in `src/agents/critic.ts`: independent 4-question falsification pass (`critic-verifier`) cross-examining candidate findings against actual disk code before final reporting. |
+| **RepoAudit: An Autonomous LLM-Agent for Repository-Level Code Auditing** (`arXiv:2501.18160`) | Jinyao Guo, Chengpeng Wang, Xiangzhe Xu, Zian Su, Xiangyu Zhang (Purdue University, **ICML 2025**) | Inspired `src/integrations/code-rag.ts`: repository-level symbol & caller-graph exploration so auditors reason across entrypoints and security helpers rather than isolated snippets. |
+| **IRIS: LLM-Assisted Static Analysis for Detecting Security Vulnerabilities** | Ziyang Li, Saikat Dutta, Mayur Naik (**ICLR 2025**) | Guided our neuro-symbolic fusion in `src/agents/orchestrator.ts`: combining static analysis (SonarQube Cloud + deterministic grep/SCA) with LLM contextual triage and blind-spot tagging. |
+| **Do Users Write More Insecure Code with AI Assistants?** (`arXiv:2211.03622`) | Neil Perry, Megha Srivastava, Deepak Kumar, Dan Boneh (Stanford University, **ACM CCS 2023**) | Informed our AI-code vulnerability playbooks (fail-open auth defaults, hardcoded fallback secrets, missing validation, weak JWT algorithm checks). |
+| **Self-Consistency Improves Chain of Thought Reasoning in Language Models** (`arXiv:2203.11171`) | Xuezhi Wang et al. (Google Research, 2022) | Reflected in multi-auditor cross-corroboration (`corroboratedBy` fusion across independent Red-Team specialists). |
+| **Self-Refine: Iterative Refinement with Self-Feedback** (`arXiv:2303.17651`) | Aman Madaan et al. (2023) | Applied in `src/agents/remediator.ts`: bounded retry loop feeding exact test/Quality-Gate failure feedback back into headless Tirion before reverting on failure. |
+| **VulnLLM-R** (2025) & **PRGuard / ZeroFalse** (2025–2026) | Security LLM & SAST-critic literature | Reinforced attributable PR-diff diagnosis (`GitOps.getFileDiff`) and structured critic adjudication to suppress false alarms. |
+| **OWASP Top 10 (2021) & OWASP API Security Top 10 (2023)** | OWASP Foundation | Canonical CWE/OWASP taxonomy for BOLA/IDOR (`CWE-639`), Missing AuthN (`CWE-306`), JWT Confusion (`CWE-347`), Injection (`CWE-89`/`78`), SSRF (`CWE-918`), and DoS (`CWE-400`). |

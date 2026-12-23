@@ -23,7 +23,7 @@ import {
   type RepoArchitectureContext,
   type ScannedModule,
 } from "../integrations/repo-scanner.js";
-import { CodebaseRagIndex } from "../integrations/code-rag.js";
+import { CodebaseRagIndex, type RetrievedRagContext } from "../integrations/code-rag.js";
 import {
   runStaticPreScan,
   type ModuleGrepSignals,
@@ -35,6 +35,7 @@ import {
   triageAndCorrelateFindings,
 } from "../agents/orchestrator.js";
 import { verifyFindingsGrounding } from "../agents/verifier.js";
+import { verifyFindingsWithCritic } from "../agents/critic.js";
 import { runRemediationQueue, type RemediatorDeps } from "../agents/remediator.js";
 import { GitOps } from "../integrations/git-ops.js";
 import { openDraftPrsForGreenFixes, type DraftPrOutcome } from "../integrations/pr-creator.js";
@@ -149,6 +150,7 @@ export async function runNightshiftWorkflow(
   let scannedModules: readonly ScannedModule[] = [];
   let repoArchitecture: RepoArchitectureContext | undefined;
   let ragIndex: CodebaseRagIndex | undefined;
+  const ragContextByFile = new Map<string, RetrievedRagContext>();
   let signalsByFile = new Map<string, ModuleGrepSignals>();
   let sonarIssues: readonly SonarIssue[] = [];
 
@@ -408,6 +410,12 @@ export async function runNightshiftWorkflow(
 
           try {
             const ragContext = ragIndex?.retrieveContextForModule(mod);
+            if (ragContext) {
+              ragContextByFile.set(mod.relativePath, ragContext);
+            }
+            const prDiffHunk = options.diffBase
+              ? new GitOps(config.targetRepoPath).getFileDiff(options.diffBase, mod.relativePath)
+              : "";
             const moduleFindings = await auditModuleWithCrew(mod, {
               llmClient,
               sonarIssues,
@@ -415,6 +423,7 @@ export async function runNightshiftWorkflow(
               auditors: selectedAuditors,
               ...(repoArchitecture ? { architecture: repoArchitecture } : {}),
               ...(ragContext ? { ragContext } : {}),
+              ...(prDiffHunk ? { prDiffHunk } : {}),
             });
             checkpoint.findings.push(...moduleFindings);
             checkpoint.completedModules.push(mod.relativePath);
@@ -475,22 +484,38 @@ export async function runNightshiftWorkflow(
           sonarIssues,
           minConfidence: config.minConfidence,
         });
-        checkpoint.findings = triaged.findings;
+
+        // Chain-of-Verification (CoVe) Adversarial Critic pass to eliminate remaining false positives
+        const criticResult = await verifyFindingsWithCritic({
+          repoRoot: config.targetRepoPath,
+          findings: triaged.findings,
+          llmClient,
+          ragContextByFile,
+          logger,
+        });
+        const verifiedIds = new Set(criticResult.verified.map((f) => f.id));
+
+        checkpoint.findings = criticResult.verified;
         checkpoint.discardedFalsePositives = [
           ...grounded.rejected,
           ...triaged.discardedFalsePositives,
+          ...criticResult.rejected,
         ];
-        checkpoint.remediationQueue = triaged.remediationQueue.slice(0, config.maxAutoFixes);
+        checkpoint.remediationQueue = triaged.remediationQueue
+          .filter((id) => verifiedIds.has(id))
+          .slice(0, config.maxAutoFixes);
+        checkpoint.llmCallsUsed = llmClient.getCallsUsed();
 
         logger.log(
           "orchestrator",
           "triage.completed",
-          `Triaged ${triaged.findings.length} finding(s) (${triaged.duplicatesRemoved} merged, ${grounded.rejected.length} ungrounded rejected, ${triaged.discardedFalsePositives.length} low-confidence dropped, ${checkpoint.remediationQueue.length} queued for auto-fix)`,
+          `Triaged ${checkpoint.findings.length} finding(s) (${triaged.duplicatesRemoved} merged, ${grounded.rejected.length} ungrounded rejected, ${criticResult.rejected.length} CoVe critic rejected, ${triaged.discardedFalsePositives.length} low-confidence dropped, ${checkpoint.remediationQueue.length} queued for auto-fix)`,
           {
             meta: {
-              findings: triaged.findings.length,
+              findings: checkpoint.findings.length,
               duplicatesRemoved: triaged.duplicatesRemoved,
               ungroundedRejected: grounded.rejected.length,
+              criticRejected: criticResult.rejected.length,
               discarded: checkpoint.discardedFalsePositives.length,
               queuedForFix: checkpoint.remediationQueue.length,
             },
